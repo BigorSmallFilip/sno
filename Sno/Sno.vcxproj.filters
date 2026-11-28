@@ -111,5 +111,8 @@
     <None Include="random.sno">
       <Filter>Source Files\TestPrograms</Filter>
     </None>
+    <None Include="mathtest.sno">
+      <Filter>Source Files\TestPrograms</Filter>
+    </None>
   </ItemGroup>
 </Project>

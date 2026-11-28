@@ -1,0 +1,106 @@
+
+// Margin of error
+const MOE = 0.000001
+function marginal_eq(a, b) {
+	return abs(a - b) < MOE
+}
+
+assert(marginal_eq(radians(PI), 180))
+assert(marginal_eq(degrees(180), PI))
+
+assert(marginal_eq(sin(-2), -0.909297426826))
+assert(marginal_eq(sin(-1), -0.841470984808))
+assert(marginal_eq(sin(0), 0))
+assert(marginal_eq(sin(1), 0.841470984808))
+assert(marginal_eq(sin(2), 0.909297426826))
+assert(marginal_eq(sin(200), -0.873297297214))
+
+assert(marginal_eq(cos(200), 0.487187675007))
+assert(marginal_eq(tan(200), -1.79252748379))
+
+assert(marginal_eq(sinh(2), 3.62686040785))
+assert(marginal_eq(cosh(2), 3.76219569108))
+assert(marginal_eq(tanh(2), 0.964027580076))
+
+assert(marginal_eq(asin(1), 1.57079632679))
+assert(marginal_eq(acos(1), 0))
+assert(marginal_eq(atan(1), 0.785398163397))
+
+assert(marginal_eq(asinh(1), 0.88137358702))
+assert(marginal_eq(acosh(1), 0))
+assert(marginal_eq(atanh(0.5), 0.549306144334))
+
+for i = 0, 1, 0.01 {
+	assert(marginal_eq(i, sqrt(i ** 2)))
+	assert(marginal_eq(abs(i), abs(-i)))
+	assert(marginal_eq(exp(i), 2.71828182846 ** i))
+}
+
+assert(marginal_eq(log(2), 0.69314718056))
+assert(marginal_eq(log2(5), 2.32192809489))
+
+assert(marginal_eq(sign(-1.5), -1))
+assert(marginal_eq(sign(0), 0))
+assert(marginal_eq(sign(2.5), 1))
+
+assert(marginal_eq(floor(-1.5), -2))
+assert(marginal_eq(floor(-1.1), -2))
+assert(marginal_eq(floor(-1), -1))
+assert(marginal_eq(floor(-0.001), -1))
+assert(marginal_eq(floor(0), 0))
+assert(marginal_eq(floor(0.1), 0))
+assert(marginal_eq(floor(1.5), 1))
+assert(marginal_eq(floor(2), 2))
+
+assert(marginal_eq(ceil(-1.5), -1))
+assert(marginal_eq(ceil(-1.1), -1))
+assert(marginal_eq(ceil(-1), -1))
+assert(marginal_eq(ceil(-0.001), 0))
+assert(marginal_eq(ceil(0), 0))
+assert(marginal_eq(ceil(0.1), 1))
+assert(marginal_eq(ceil(1.5), 2))
+assert(marginal_eq(ceil(2), 2))
+
+assert(marginal_eq(round(-1.5), -2))
+assert(marginal_eq(round(-1.1), -1))
+assert(marginal_eq(round(-1), -1))
+assert(marginal_eq(round(-0.001), 0))
+assert(marginal_eq(round(0), 0))
+assert(marginal_eq(round(0.1), 0))
+assert(marginal_eq(round(1.5), 2))
+assert(marginal_eq(round(2), 2))
+
+assert(marginal_eq(fract(-1.5), 0.5))
+assert(marginal_eq(fract(-1.1), 0.9))
+assert(marginal_eq(fract(-1), 0))
+assert(marginal_eq(fract(-0.001), 0.999))
+assert(marginal_eq(fract(0), 0))
+assert(marginal_eq(fract(0.1), 0.1))
+assert(marginal_eq(fract(1.5), 0.5))
+assert(marginal_eq(fract(2), 0))
+
+var i, f
+i, f = modf(9.3)
+assert(marginal_eq(i, 9))
+assert(marginal_eq(f, 0.3))
+i, f = modf(-4.6)
+assert(marginal_eq(i, -4))
+assert(marginal_eq(f, -0.6))
+
+assert(min(-2, -1) == -2)
+assert(max(-2, -1) == -1)
+assert(clamp(5, 0, 1) == 1)
+assert(clamp(1, 0, 1) == 1)
+assert(clamp(0.9, 0, 1) == 0.9)
+assert(clamp(0.1, 0, 1) == 0.1)
+assert(clamp(0, 0, 1) == 0)
+assert(clamp(-0.1, 0, 1) == 0)
+
+assert(marginal_eq(lerp(0, 10, 3), 30))
+assert(marginal_eq(lerp(0, 10, 0.3), 3))
+assert(marginal_eq(lerp(-10, 10, 0.5), 0))
+
+assert(isinf(1 / 0))
+assert(isnan((1 / 0) * 0))
+assert(not isnan(2))
+assert(not isinf(2))

@@ -1518,6 +1518,7 @@ static void multiple_assignment_statement(Tokenizer* ts) {
 	if (*last_op == OP_CALL) {
 		last_op[1] &= ~0b11110000;
 		last_op[1] |= (num_identifiers - num_expressions + 1) << 4;
+		shift_sp(ts->cs, num_identifiers - num_expressions + 1);
 	} else if (num_expressions != num_identifiers) {
 		syntax_error(
 			ts,

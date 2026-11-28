@@ -35,10 +35,37 @@ MATH_FUNC(asinh, asinh)
 MATH_FUNC(acosh, acosh)
 MATH_FUNC(atanh, atanh)
 
-MATH_FUNC(sqrt, sqrt)
+static uint8_t lib_math_sqrt(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	if (n < 0) {
+		sno_throw_runtime_error(state, "Sqrt of a negative number %g", n);
+	}
+	set_number(state->stack_base[0], sqrt(n));
+	set_retc(1);
+}
 MATH_FUNC(exp, exp)
-MATH_FUNC(log, log)
-MATH_FUNC(log2, log2)
+static uint8_t lib_math_log(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	if (n < 0) {
+		sno_throw_runtime_error(state, "Log of a negative number %g", n);
+	}
+	set_number(state->stack_base[0], log(n));
+	set_retc(1);
+}
+static uint8_t lib_math_log2(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	if (n < 0) {
+		sno_throw_runtime_error(state, "Log of a negative number %g", n);
+	}
+	set_number(state->stack_base[0], log2(n));
+	set_retc(1);
+}
 
 MATH_FUNC(abs, fabs)
 static uint8_t lib_math_sign(sno_State* state, uint8_t argc) {
@@ -65,8 +92,8 @@ static uint8_t lib_math_modf(sno_State* state, uint8_t argc) {
 	sno_Number fraction = 0;
 	sno_Number integer = modf(n, &fraction);
 	sno_reserve_stack(state, 1); // Should really be "make sure there's space for 2 things on stack"
-	set_number(state->stack_base[0], integer);
-	set_number(state->stack_base[1], fraction);
+	set_number(state->stack_base[1], integer);
+	set_number(state->stack_base[0], fraction);
 	set_retc(2);
 }
 static uint8_t lib_math_min(sno_State* state, uint8_t argc) {
