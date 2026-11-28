@@ -2,6 +2,7 @@
 #define sno_MATH_H
 
 #include "sno.h"
+#define _USE_MATH_DEFINES
 #include <math.h>
 
 sno_Number lerp(sno_Number a, sno_Number b, sno_Number t);

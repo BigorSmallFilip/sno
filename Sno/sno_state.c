@@ -1,6 +1,7 @@
 #include "sno_state.h"
 
 #include "sno_compiler.h"
+#include "sno_math.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -11,6 +12,7 @@ DEFINE_GENERIC_DYN_ARRAY(CallInfo, CallInfo, call_info);
 
 static void init_stack(sno_State* state);
 static Table* load_library_into_table(sno_State* state, const sno_Library* library);
+static void load_builtin_consts(sno_State* state);
 
 sno_API sno_State* sno_create_state(void) {
 	sno_State* state = malloc(sizeof(sno_State));
@@ -34,6 +36,7 @@ sno_API sno_State* sno_create_state(void) {
 	state->count_builtin_string = create_istring(
 		state, sno_string_comma_length("count")
 	);
+	load_builtin_consts(state);
 	state->random_seed = 0;
 	
 	return state;
@@ -207,7 +210,7 @@ sno_API sno_Number sno_check_number(sno_State* state, uint32_t idx) {
 	sno_assert_ptr(state);
 	sno_assert(idx < state->stack_top - state->stack_base);
 	check_arg_type(state, idx, VT_NUMBER);
-	return state->stack_base[0].u.number;
+	return state->stack_base[idx].u.number;
 }
 
 void check_arg_type(sno_State* state, uint32_t idx, ValueType type) {
@@ -657,6 +660,17 @@ sno_API void sno_load_library_into_table(sno_State* state, const sno_Library* li
 	sno_reserve_stack(state, 1);
 	state->stack_top[-1].type = VT_TABLE;
 	state->stack_top[-1].u.table = table;
+}
+
+static void load_builtin_consts(sno_State* state) {
+	sno_assert_ptr(state);
+	Value name;
+	name.type = VT_STRING;
+	name.u.string = create_istring(state, sno_string_comma_length("PI"));
+	Value value;
+	value.type = VT_NUMBER;
+	value.u.number = M_PI;
+	create_new_global(state, name, value);
 }
 
 

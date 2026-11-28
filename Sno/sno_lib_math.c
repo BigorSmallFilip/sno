@@ -2,6 +2,113 @@
 #include "sno_value.h"
 #include "sno_math.h"
 
+#define MATH_FUNC(name, func)                                           \
+static uint8_t lib_math_##name(sno_State* state, uint8_t argc) {	    \
+	sno_assert_ptr(state);											    \
+	sno_check_argc(state, argc, 1);									    \
+	set_number(state->stack_base[0], func(sno_check_number(state, 1))); \
+	set_retc(1);													    \
+}
+
+static uint8_t lib_math_radians(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	set_number(state->stack_base[0], sno_check_number(state, 1) / M_PI * 180.0);
+	set_retc(1);
+}
+static uint8_t lib_math_degrees(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	set_number(state->stack_base[0], sno_check_number(state, 1) * M_PI / 180.0);
+	set_retc(1);
+}
+MATH_FUNC(sin, sin)
+MATH_FUNC(cos, cos)
+MATH_FUNC(tan, tan)
+MATH_FUNC(sinh, sinh)
+MATH_FUNC(cosh, cosh)
+MATH_FUNC(tanh, tanh)
+MATH_FUNC(asin, asin)
+MATH_FUNC(acos, acos)
+MATH_FUNC(atan, atan)
+MATH_FUNC(asinh, asinh)
+MATH_FUNC(acosh, acosh)
+MATH_FUNC(atanh, atanh)
+
+MATH_FUNC(sqrt, sqrt)
+MATH_FUNC(exp, exp)
+MATH_FUNC(log, log)
+MATH_FUNC(log2, log2)
+
+MATH_FUNC(abs, fabs)
+static uint8_t lib_math_sign(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	set_number(state->stack_base[0], n > 0 ? 1 : (n < 0 ? -1 : 0));
+	set_retc(1);
+}
+MATH_FUNC(floor, floor)
+MATH_FUNC(ceil, ceil)
+MATH_FUNC(round, round)
+static uint8_t lib_math_fract(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	set_number(state->stack_base[0], n - floor(n));
+	set_retc(1);
+}
+static uint8_t lib_math_modf(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number n = sno_check_number(state, 1);
+	sno_Number fraction = 0;
+	sno_Number integer = modf(n, &fraction);
+	sno_reserve_stack(state, 1); // Should really be "make sure there's space for 2 things on stack"
+	set_number(state->stack_base[0], integer);
+	set_number(state->stack_base[1], fraction);
+	set_retc(2);
+}
+static uint8_t lib_math_min(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 2);
+	set_number(
+		state->stack_base[0], 
+		fmin(sno_check_number(state, 1), sno_check_number(state, 2))
+	);
+	set_retc(1);
+}
+static uint8_t lib_math_max(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 2);
+	set_number(
+		state->stack_base[0],
+		fmax(sno_check_number(state, 1), sno_check_number(state, 2))
+	);
+	set_retc(1);
+}
+static uint8_t lib_math_clamp(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 3);
+	sno_Number n = sno_check_number(state, 1);
+	sno_Number min = sno_check_number(state, 2);
+	sno_Number max = sno_check_number(state, 3);
+	set_number(state->stack_base[0], fmin(fmax(n, min), max));
+	set_retc(1);
+}
+static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 3);
+	sno_Number a = sno_check_number(state, 1);
+	sno_Number b = sno_check_number(state, 2);
+	sno_Number t = sno_check_number(state, 3);
+	set_number(state->stack_base[0], lerp(a, b, t));
+	set_retc(1);
+}
+
+MATH_FUNC(isinf, isinf)
+MATH_FUNC(isnan, isnan)
+
 static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	sno_check_argc_range(state, argc, 0, 2);
@@ -21,6 +128,38 @@ static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 }
 
 const sno_Library lib_math[] = {
+	sno_Fn(math, radians),
+	sno_Fn(math, degrees),
+	sno_Fn(math, sin),
+	sno_Fn(math, cos),
+	sno_Fn(math, tan),
+	sno_Fn(math, sinh),
+	sno_Fn(math, cosh),
+	sno_Fn(math, tanh),
+	sno_Fn(math, asin),
+	sno_Fn(math, acos),
+	sno_Fn(math, atan),
+	sno_Fn(math, asinh),
+	sno_Fn(math, acosh),
+	sno_Fn(math, atanh),
+	sno_Fn(math, sqrt),
+	sno_Fn(math, exp),
+	sno_Fn(math, log),
+	sno_Fn(math, log2),
+	sno_Fn(math, abs),
+	sno_Fn(math, sign),
+	sno_Fn(math, floor),
+	sno_Fn(math, ceil),
+	sno_Fn(math, round),
+	sno_Fn(math, fract),
+	sno_Fn(math, modf),
+	sno_Fn(math, min),
+	sno_Fn(math, max),
+	sno_Fn(math, clamp),
+	sno_Fn(math, lerp),
+	sno_Fn(math, isinf),
+	sno_Fn(math, isnan),
+
 	sno_Fn(math, random),
 	sno_FnEnd(),
 };
