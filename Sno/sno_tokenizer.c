@@ -341,8 +341,8 @@ static void read_base10_number(Tokenizer* ts, Token* token) {
 	sno_assert_ptr(ts);
 	sno_assert_ptr(token);
 	sno_Bool has_decimal = sno_FALSE;
-	if (ts->cur_char[0] == '0') {
-		sno_assert(ts->cur_char[1] == '.');
+	if (ts->token_start[0] == '0') {
+		sno_assert(ts->token_start[1] == '.');
 	} else {
 		sno_assert(is_digit(ts->cur_char[0]));
 	}

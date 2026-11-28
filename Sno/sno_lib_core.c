@@ -20,6 +20,20 @@ static uint8_t lib_core_printnl(sno_State* state, uint8_t argc) {
 	set_retc(0);
 }
 
+static uint8_t lib_core_to_string(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	ByteDynArray buffer = { 0 };
+	for (size_t i = 0; i < argc; i++) {
+		value_to_buffer_string(state, state->stack_base[i + 1], &buffer, 4);
+	}
+	set_string(
+		state->stack_base[0],
+		create_istring(state, (const char* const)buffer.buffer, buffer.count)
+	);
+	byte_dyn_array_clear(state, &buffer);
+	set_retc(1);
+}
+
 static uint8_t lib_core_input(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	for (size_t i = 0; i < argc; i++) {
@@ -88,12 +102,7 @@ static uint8_t lib_core_perftimer(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_assert(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	if (argc < 1 || argc > 2) {
-		sno_throw_runtime_error(
-			state,
-			"Assert expects an expression and optionally a message"
-		);
-	}
+	sno_check_argc_range(state, argc, 1, 2);
 	if (value_to_bool(state->stack_base[1])) {
 		set_retc(0);
 	} else {
@@ -107,6 +116,7 @@ static uint8_t lib_core_assert(sno_State* state, uint8_t argc) {
 const sno_Library lib_core[] = {
 	sno_Fn(core, print),
 	sno_Fn(core, printnl),
+	sno_Fn(core, to_string),
 	sno_Fn(core, input),
 	sno_Fn(core, ord),
 	sno_Fn(core, chr),
