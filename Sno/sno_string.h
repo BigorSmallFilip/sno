@@ -58,6 +58,9 @@ IString* set_index_istring(
 IString* istring_to_upper(sno_State* state, IString* string);
 IString* istring_to_lower(sno_State* state, IString* string);
 
+IString* istring_trim(sno_State* state, IString* string);
+Array* istring_split(sno_State* state, IString* string, IString* delimiter);
+
 IString* interpolate_istring(
 	sno_State* state,
 	const Value* values,
@@ -69,5 +72,7 @@ IString* load_istring_from_file(
 	const char* const path,
 	size_t path_length
 );
+
+sno_Number istring_to_number(const IString* string, sno_Number base);
 
 #endif

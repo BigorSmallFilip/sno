@@ -346,6 +346,30 @@ IString* istring_to_lower(sno_State* state, IString* string) {
 	return new_string;
 }
 
+#define is_whitespace(c) \
+	((c) == ' ' || (c) == '\t' || (c) == '\n' || (c) == '\r')
+
+IString* istring_trim(sno_State* state, IString* string) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(string);
+	
+	return NULL;
+}
+
+Array* istring_split(sno_State* state, IString* string, IString* delimiter) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(string);
+	if (!delimiter) {
+		delimiter = create_istring(state, " ", 1);
+	} else {
+		if (delimiter->length != 1) {
+			sno_not_implemented;
+		}
+	}
+	char delimiter_c = istring_chars(delimiter)[0];
+
+}
+
 IString* interpolate_istring(
 	sno_State* state,
 	const Value* values,
@@ -397,4 +421,12 @@ IString* load_istring_from_file(
 	}
 	(void)fclose(file);
 	return create_istring(state, filebuffer, readsize);
+}
+
+sno_Number istring_to_number(const IString* string, sno_Number base) {
+	sno_assert_ptr(string);
+	sno_assert(sno_number_is_valid_u32(base));
+	sno_assert(base >= 2 && base <= 36);
+	sno_Number n = 69;
+	return n;
 }

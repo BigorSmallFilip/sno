@@ -2,6 +2,7 @@
 #include "sno_value.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 static uint8_t lib_core_print(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
@@ -31,6 +32,20 @@ static uint8_t lib_core_to_string(sno_State* state, uint8_t argc) {
 		create_istring(state, (const char* const)buffer.buffer, buffer.count)
 	);
 	byte_dyn_array_clear(state, &buffer);
+	set_retc(1);
+}
+
+static uint8_t lib_core_to_number(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc_range(state, argc, 1, 2);
+	check_arg_type(state, 1, VT_STRING);
+	sno_Number base = 10;
+	if (argc == 2) {
+		base = sno_check_number(state, 2);
+	}
+	IString* input = state->stack_base[1].u.string;
+	sno_Number n = istring_to_number(input, base);
+	set_number(state->stack_base[0], n);
 	set_retc(1);
 }
 
@@ -117,6 +132,7 @@ const sno_Library lib_core[] = {
 	sno_Fn(core, print),
 	sno_Fn(core, printnl),
 	sno_Fn(core, to_string),
+	sno_Fn(core, to_number),
 	sno_Fn(core, input),
 	sno_Fn(core, ord),
 	sno_Fn(core, chr),
