@@ -29,6 +29,7 @@ sno_API sno_State* sno_create_state(void) {
 	init_stack(state);
 	state->globals = create_table(state);
 	sno_load_library_into_global_scope(state, lib_core);
+	sno_load_library_into_global_scope(state, lib_io);
 	sno_load_library_into_global_scope(state, lib_math);
 	state->string_prototype = load_library_into_table(state, lib_string);
 	state->array_prototype = load_library_into_table(state, lib_array);

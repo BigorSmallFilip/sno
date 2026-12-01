@@ -60,6 +60,9 @@
     <ClCompile Include="sno_math.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="sno_lib_io.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="sno.h">
@@ -101,6 +104,9 @@
       <Filter>Source Files</Filter>
     </Text>
     <Text Include="makething">
+      <Filter>Source Files</Filter>
+    </Text>
+    <Text Include="test_text.txt">
       <Filter>Source Files</Filter>
     </Text>
   </ItemGroup>

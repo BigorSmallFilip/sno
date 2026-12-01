@@ -60,10 +60,11 @@ typedef struct sno_State {
 	uint64_t random_seed;
 } sno_State;
 
+extern const sno_Library lib_array[];
 extern const sno_Library lib_core[];
+extern const sno_Library lib_io[];
 extern const sno_Library lib_math[];
 extern const sno_Library lib_string[];
-extern const sno_Library lib_array[];
 extern const sno_Library lib_table[];
 
 

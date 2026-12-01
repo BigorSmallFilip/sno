@@ -180,6 +180,7 @@
     <ClCompile Include="sno_compiler.c" />
     <ClCompile Include="sno_lib_array.c" />
     <ClCompile Include="sno_lib_core.c" />
+    <ClCompile Include="sno_lib_io.c" />
     <ClCompile Include="sno_lib_math.c" />
     <ClCompile Include="sno_lib_string.c" />
     <ClCompile Include="sno_lib_table.c" />
@@ -208,6 +209,7 @@
     <Text Include="error_messages.txt" />
     <Text Include="formal_syntax.txt" />
     <Text Include="sno_one.c" />
+    <Text Include="test_text.txt" />
   </ItemGroup>
   <ItemGroup>
     <None Include="mathtest.sno" />

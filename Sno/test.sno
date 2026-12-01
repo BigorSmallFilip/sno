@@ -1,2 +1,3 @@
 
-print("lol")
+print(load_string("test_text.txt"))
+
