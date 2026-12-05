@@ -1,0 +1,30 @@
+
+assert(not "Hello".is_upper())
+assert(not "Hello".is_lower())
+assert("Hello".to_lower() == "hello")
+assert("Hello".to_upper() == "HELLO")
+
+//var thing = "   trim me please   "
+//print("thing = \"\(thing)\"")
+//print("thing.trim() = \"\(thing.trim())\"")
+
+assert("trim me please".trim() == "trim me please")
+assert("trim me please   ".trim() == "trim me please")
+assert("   trim me please".trim() == "trim me please")
+assert("   trim me please   ".trim() == "trim me please")
+
+
+function array_eq(arr1, arr2) {
+	if arr1.count != arr2.count {
+		return false
+	}
+	for	i = 0, arr1.count {
+		if arr1[i] != arr2[i] {
+			return false
+		}
+	}
+	return true
+}
+
+var splitted = "Hello, what is going on?".split(" ")
+assert(array_eq(splitted, ["Hello,", "what", "is", "going", "on?"]))

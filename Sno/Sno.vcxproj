@@ -214,6 +214,7 @@
   <ItemGroup>
     <None Include="mathtest.sno" />
     <None Include="random.sno" />
+    <None Include="stringtest.sno" />
     <None Include="test.sno" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
