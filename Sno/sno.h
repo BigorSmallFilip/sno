@@ -228,7 +228,7 @@ typedef struct sno_State sno_State;
 
 #define sno_MIN_STACK 4
 #define sno_MAX_STACK 65536
-#define sno_MAX_RECURSION 60
+#define sno_MAX_RECURSION 20
 
 sno_API sno_State* sno_create_state(void);
 sno_API void sno_free_state(sno_State* state);

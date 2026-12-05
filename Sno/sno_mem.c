@@ -60,3 +60,10 @@ void state_free(sno_State* state, size_t size, void* block) {
 
 DEFINE_GENERIC_DYN_ARRAY(uint8_t, Byte, byte);
 DEFINE_GENERIC_DYN_ARRAY(sno_Number, Number, number);
+
+
+
+void link_object_to_gc(sno_State* state, GCObject* object) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(object);
+}

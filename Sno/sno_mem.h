@@ -152,4 +152,6 @@ typedef struct GCObject {
 #define gc_object_header \
 	struct GCObject* gc_next; uint8_t gc_mark; GCObjectType gc_type
 
+void link_object_to_gc(sno_State* state, GCObject* object);
+
 #endif

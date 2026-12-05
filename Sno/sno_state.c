@@ -465,7 +465,8 @@ uint8_t state_call(sno_State* state, uint8_t argc, uint8_t retc, uint8_t* pc) {
 	if (state->call_stack.count >= sno_MAX_RECURSION) {
 		sno_throw_runtime_error(
 			state,
-			"Too many recursive calls"
+			"Too many nested calls. The limit is set to "
+			sno_stringify(sno_MAX_RECURSION)
 		);
 	}
 	Value* func_value = state->stack_top - (argc + 2);
