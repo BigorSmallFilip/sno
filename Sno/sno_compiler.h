@@ -202,9 +202,9 @@ Bytecode* compile_source_code(
 
 
 
-size_t sprint_source_code_context(
+int sprint_source_code_context(
 	char* buffer,
-	size_t buffer_size,
+	int buffer_size,
 	struct IString* source_code,
 	uint32_t pos
 );

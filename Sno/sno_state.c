@@ -286,7 +286,7 @@ int sprint_call_stack(
 			name = ci->function.foreign->name;
 			length += snprintf(
 				buffer + length,
-				buffer_length - length,
+				sno_max(0, buffer_length - length),
 				"calls \"%.*s\"\n",
 				(unsigned int)name->length,
 				istring_chars(name)
@@ -296,7 +296,7 @@ int sprint_call_stack(
 			if (ci->function.bytecode->is_file_scope) {
 				length += snprintf(
 					buffer + length,
-					buffer_length - length,
+					sno_max(0, buffer_length - length),
 					"While running the file scope of \"%.*s\"\n",
 					(unsigned int)name->length,
 					istring_chars(name)
@@ -304,7 +304,7 @@ int sprint_call_stack(
 			} else {
 				length += snprintf(
 					buffer + length,
-					buffer_length - length,
+					sno_max(0, buffer_length - length),
 					"calls \"%.*s\"\n",
 					(unsigned int)name->length,
 					istring_chars(name)
@@ -320,13 +320,13 @@ int sprint_call_stack(
 				Bytecode* bytecode = ci->function.bytecode;
 				length += (int)sprint_source_code_context(
 					buffer + length,
-					buffer_length - length,
+					sno_max(0, buffer_length - length),
 					bytecode->source_code,
 					pc_to_pos(bytecode, (uint8_t*)next_ci->pc)
 				);
 				length += snprintf(
 					buffer + length,
-					buffer_length - length,
+					sno_max(0, buffer_length - length),
 					"\n"
 				);
 			}

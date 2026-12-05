@@ -1016,14 +1016,14 @@ sno_Bool print_source_code_tokens(
 
 
 
-static size_t sprint_syntax_error_header(
+static int sprint_syntax_error_header(
 	char* buffer,
-	size_t buffer_length,
+	int buffer_length,
 	const IString* source_code_name
 ) {
 	sno_assert_ptr(buffer);
 	sno_assert_ptr(source_code_name);
-	return (size_t)snprintf(
+	return snprintf(
 		buffer,
 		buffer_length,
 		sno_ANSI_RED "Syntax error in %.*s" ANSI_NORMAL "\n",
@@ -1067,9 +1067,9 @@ static size_t find_line_number(const char* string, const char* view) {
 	return linenum;
 }
 
-static size_t underline_token(
+static int underline_token(
 	char* buffer,
-	size_t buffer_size,
+	int buffer_size,
 	const IString* source_code,
 	uint32_t pos
 ) {
@@ -1077,7 +1077,7 @@ static size_t underline_token(
 	sno_assert_ptr(source_code);
 	sno_assert(pos < source_code->length);
 
-	uint32_t underline_length = 1;
+	int underline_length = 1;
 	const char* p = istring_chars(source_code) + pos;
 	const char* source_code_end =
 		istring_chars(source_code) + source_code->length;
@@ -1092,26 +1092,30 @@ static size_t underline_token(
 		}
 	}
 
-	size_t length = 0;
+	int length = 0;
 	if (underline_length == 1) {
 		length += snprintf(
 			buffer + length,
-			buffer_size - length,
+			sno_max(0, buffer_size - length),
 			"^ "
 		);
 	} else {
-		for (size_t i = 0; i < underline_length; i++) {
-			buffer[length++] = '~';
+		for (int i = 0; i < underline_length; i++) {
+			if (length < buffer_size) {
+				buffer[length++] = '~';
+			}
 		}
-		buffer[length++] = ' ';
+		if (length < buffer_size) {
+			buffer[length++] = ' ';
+		}
 	}
 	
 	return length;
 }
 
-size_t sprint_source_code_context(
+int sprint_source_code_context(
 	char* buffer,
-	size_t buffer_size,
+	int buffer_size,
 	IString* source_code,
 	uint32_t pos
 ) {
@@ -1125,22 +1129,21 @@ size_t sprint_source_code_context(
 	size_t line = find_line_number(string, line_start);
 	const char* p = find_first_non_whitespace_char_on_line(line_start, string_end);
 
-	size_t length = 0;
-	size_t spaces_before_pos = 0;
-	length += snprintf(buffer + length, buffer_size - length, sno_ANSI_CYAN "        |  \n");
-	length += snprintf(buffer + length, buffer_size - length, " %5u  |  " sno_ANSI_NORMAL, (unsigned int)line);
+	int length = 0;
+	int spaces_before_pos = 0;
+	length += snprintf(buffer + length, sno_max(0, buffer_size - length), sno_ANSI_CYAN "        |  \n");
+	length += snprintf(buffer + length, sno_max(0, buffer_size - length), " %5u  |  " sno_ANSI_NORMAL, (unsigned int)line);
 	while (p < string_pos) {
 		if (*p == '\t') {
 			spaces_before_pos &= ~(3);
 			spaces_before_pos += 4;
 			length &= ~(3); // TODO: This will remove already printed text??
-			buffer[length++] = ' ';
-			buffer[length++] = ' ';
-			buffer[length++] = ' ';
-			buffer[length++] = ' ';
+			for (int spaces = 0; spaces < 4; spaces++) {
+				if (length < buffer_size) { buffer[length++] = ' '; }
+			}
 		} else {
 			spaces_before_pos++;
-			buffer[length++] = *p;
+			if (length < buffer_size) { buffer[length++] = *p; }
 		}
 		p++;
 	}
@@ -1148,13 +1151,14 @@ size_t sprint_source_code_context(
 		if (*p == '\n') {
 			break;
 		}
-		buffer[length++] = *(p++);
+		if (length < buffer_size) { buffer[length++] = *p; }
+		p++;
 	}
-	length += snprintf(buffer + length, buffer_size - length, "\n" sno_ANSI_CYAN "        |  " sno_ANSI_RED);
-	for (size_t i = 0; i < spaces_before_pos; i++) {
-		buffer[length++] = ' ';
+	length += snprintf(buffer + length, sno_max(0, buffer_size - length), "\n" sno_ANSI_CYAN "        |  " sno_ANSI_RED);
+	for (int i = 0; i < spaces_before_pos; i++) {
+		if (length < buffer_size) { buffer[length++] = ' '; }
 	}
-	length += underline_token(buffer + length, buffer_size - length, source_code, pos);
+	length += (int)underline_token(buffer + length, sno_max(0, buffer_size - length), source_code, pos);
 	return length;
 }
 
@@ -1170,7 +1174,7 @@ sno_no_return void syntax_error_args(
 	sno_assert_ptr(pos < ts->source_code->length);
 
 	char buffer[sno_STACK_BUFFER_LENGTH];
-	size_t length = 0;
+	int length = 0;
 	length += sprint_syntax_error_header(
 		buffer + length,
 		sno_STACK_BUFFER_LENGTH - 1 - length,
@@ -1182,14 +1186,14 @@ sno_no_return void syntax_error_args(
 		ts->source_code,
 		pos
 	);
-	length += (size_t)vsnprintf(
+	length += vsnprintf(
 		buffer + length,
 		sno_STACK_BUFFER_LENGTH - 1 - length,
 		message_format,
 		args
 	);
 	va_end(args);
-	length += (size_t)snprintf(
+	length += snprintf(
 		buffer + length,
 		sno_STACK_BUFFER_LENGTH - 1 - length,
 		ANSI_NORMAL "\n"

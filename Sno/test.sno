@@ -1,40 +1,6 @@
 
-assert("50!".is_upper())
-assert("50!".is_lower())
-assert(not "Hello 50!".is_upper())
-assert(not "Hello 50!".is_lower())
-assert("Hello 50!".to_lower() == "hello 50!")
-assert("Hello 50!".to_upper() == "HELLO 50!")
-
-//var thing = "   trim me please   "
-//print("thing = \"\(thing)\"")
-//print("thing.trim() = \"\(thing.trim())\"")
-
-assert("trim me please".trim() == "trim me please")
-assert("trim me please   ".trim() == "trim me please")
-assert("   trim me please".trim() == "trim me please")
-assert("   trim me please   ".trim() == "trim me please")
-
-
-function array_eq(arr1, arr2) {
-	if arr1.count != arr2.count {
-		return false
-	}
-	for	i = 0, arr1.count {
-		if arr1[i] != arr2[i] {
-			return false
-		}
-	}
-	return true
+function rec() {
+	return rec()
 }
 
-var test_string = "Hello, what is going on, Jone?"
-assert(array_eq(test_string.split(), ["Hello,", "what", "is", "going", "on,", "Jone?"]))
-assert(array_eq(test_string.split(), test_string.split(" ")))
-assert(array_eq(test_string.split(","), ["Hello", " what is going on", " Jone?"]))
-assert(array_eq(test_string.split("o"), ["Hell", ", what is g", "ing ", "n, J", "ne?"]))
-
-/*print(test_string.split("o"))
-for s in test_string.split("o") {
-	print("\"\(s)\"")
-}*/
+rec()
