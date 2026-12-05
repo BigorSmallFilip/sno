@@ -1,8 +1,10 @@
 
-assert(not "Hello".is_upper())
-assert(not "Hello".is_lower())
-assert("Hello".to_lower() == "hello")
-assert("Hello".to_upper() == "HELLO")
+assert("50!".is_upper())
+assert("50!".is_lower())
+assert(not "Hello 50!".is_upper())
+assert(not "Hello 50!".is_lower())
+assert("Hello 50!".to_lower() == "hello 50!")
+assert("Hello 50!".to_upper() == "HELLO 50!")
 
 //var thing = "   trim me please   "
 //print("thing = \"\(thing)\"")
@@ -26,5 +28,13 @@ function array_eq(arr1, arr2) {
 	return true
 }
 
-var splitted = "Hello, what is going on?".split(" ")
-assert(array_eq(splitted, ["Hello,", "what", "is", "going", "on?"]))
+var test_string = "Hello, what is going on, Jone?"
+assert(array_eq(test_string.split(), ["Hello,", "what", "is", "going", "on,", "Jone?"]))
+assert(array_eq(test_string.split(), test_string.split(" ")))
+assert(array_eq(test_string.split(","), ["Hello", " what is going on", " Jone?"]))
+assert(array_eq(test_string.split("o"), ["Hell", ", what is g", "ing ", "n, J", "ne?"]))
+
+/*print(test_string.split("o"))
+for s in test_string.split("o") {
+	print("\"\(s)\"")
+}*/
