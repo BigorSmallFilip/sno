@@ -133,8 +133,8 @@ static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
 	set_retc(1);
 }
 
-MATH_FUNC(isinf, isinf)
-MATH_FUNC(isnan, isnan)
+MATH_FUNC(is_inf, isinf)
+MATH_FUNC(is_nan, isnan)
 
 static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
@@ -184,8 +184,8 @@ const sno_Library lib_math[] = {
 	sno_Fn(math, max),
 	sno_Fn(math, clamp),
 	sno_Fn(math, lerp),
-	sno_Fn(math, isinf),
-	sno_Fn(math, isnan),
+	sno_Fn(math, is_inf),
+	sno_Fn(math, is_nan),
 
 	sno_Fn(math, random),
 	sno_FnEnd(),

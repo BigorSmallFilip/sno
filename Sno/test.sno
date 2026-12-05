@@ -1,3 +1,12 @@
 
-print(load_string("test_text.txt"))
+var thing = "   trim me please   "
+assert(thing.trim() == "trim me please")
+
+print("thing = \"\(thing)\"")
+print("thing.trim() = \"\(thing.trim())\"")
+
+var splitted = thing.split(" ")
+for str in splitted {
+	print("\"\(str)\"")
+}
 

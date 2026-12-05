@@ -352,8 +352,20 @@ IString* istring_to_lower(sno_State* state, IString* string) {
 IString* istring_trim(sno_State* state, IString* string) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(string);
-	
-	return NULL;
+	sno_ISize start;
+	sno_ISize end;
+	for (start = 0; start < (sno_ISize)string->length; start++) {
+		if (!is_whitespace(istring_chars(string)[start])) {
+			break;
+		}
+	}
+	for (end = (sno_ISize)string->length - 1; end >= start; end--) {
+		if (!is_whitespace(istring_chars(string)[end])) {
+			end++;
+			break;
+		}
+	}
+	return create_istring(state, istring_chars(string) + start, end - start);
 }
 
 Array* istring_split(sno_State* state, IString* string, IString* delimiter) {
@@ -363,11 +375,42 @@ Array* istring_split(sno_State* state, IString* string, IString* delimiter) {
 		delimiter = create_istring(state, " ", 1);
 	} else {
 		if (delimiter->length != 1) {
-			sno_not_implemented;
+			sno_throw_runtime_error(
+				state,
+				"Delimiter must be one character, here it was %u",
+				(unsigned int)delimiter->length
+			);
 		}
 	}
-	char delimiter_c = istring_chars(delimiter)[0];
-
+	char delimiter_char = istring_chars(delimiter)[0];
+	Array* arr = create_array(state);
+	const char* const str = istring_chars(string);
+	size_t split_start = 0;
+	for (size_t i = 0; i < string->length; i++) {
+		sno_Bool is_last = (i == string->length - 1);
+		sno_Bool is_delim = (str[i] == delimiter_char);
+		if (is_delim || is_last) {
+			if (is_last && !is_delim) {
+				i++; // Pretend as if there was a delimiter at the end
+			}
+			if (i - split_start == 0) {
+				// Two delimiters in a row, or string starts with delimiter
+				split_start = i + 1;
+				continue;
+			}
+			IString* split_str = create_istring(
+				state,
+				str + split_start,
+				i - split_start
+			);
+			Value v;
+			v.type = VT_STRING;
+			v.u.string = split_str;
+			array_push(state, arr, v);
+			split_start = i + 1;
+		}
+	}
+	return arr;
 }
 
 IString* interpolate_istring(
