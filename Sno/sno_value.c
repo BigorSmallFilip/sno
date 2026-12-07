@@ -285,6 +285,12 @@ void print_value(Value value) {
 
 
 
+LinAlg* create_linalg(sno_State* state, ValueType type) {
+	return nullptr;
+}
+
+
+
 Array* create_array(sno_State* state) {
 	sno_assert_ptr(state);
 	Array* arr = state_alloc(state, sizeof(Array));

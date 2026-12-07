@@ -20,7 +20,6 @@ typedef enum ValueType {
 	VT_MAT2,
 	VT_MAT3,
 	VT_MAT4,
-	VT_RANGE,
 	NUM_VALUE_TYPES,
 	VT_UNDEFINED = -1,
 	VT_TOMBSTONE = -2,
@@ -74,19 +73,13 @@ void print_value(Value value);
 
 
 
-enum {
-	LA_VEC2,
-	LA_VEC3,
-	LA_VEC4,
-	LA_QUAT,
-	LA_MAT2,
-	LA_MAT3,
-	LA_MAT4,
-};
-
 typedef struct LinAlg {
 	gc_object_header;
 } LinAlg;
+
+#define LinAlgComponents(linalg) (sno_Number*)((linalg) + 1)
+
+LinAlg* create_linalg(struct sno_State* state, ValueType type);
 
 DECLARE_GENERIC_DYN_ARRAY(Value, Value, value);
 
