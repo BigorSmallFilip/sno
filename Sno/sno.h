@@ -235,10 +235,30 @@ sno_API void sno_free_state(sno_State* state);
 
 sno_API uint32_t sno_stack_top_idx(const sno_State* state);
 sno_API void sno_reserve_stack(sno_State* state, uint32_t slots);
+
 sno_API void sno_copy(sno_State* state, uint32_t idx_from, uint32_t idx_to);
+
 sno_API void sno_set_none(sno_State* state, uint32_t idx);
 sno_API void sno_set_bool(sno_State* state, uint32_t idx, sno_Bool b);
 sno_API void sno_set_number(sno_State* state, uint32_t idx, sno_Number n);
+sno_API void sno_set_vec2(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_vec3(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_vec4(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_quat(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_mat2(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_mat3(sno_State* state, uint32_t idx, sno_Number* n);
+sno_API void sno_set_mat4(sno_State* state, uint32_t idx, sno_Number* n);
+
+sno_API sno_Bool sno_get_bool(sno_State* state, uint32_t idx);
+sno_API sno_Number sno_get_number(sno_State* state, uint32_t idx);
+sno_API void sno_get_vec2(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_vec3(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_vec4(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_quat(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_mat2(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_mat3(sno_State* state, uint32_t idx, sno_Number* out);
+sno_API void sno_get_mat4(sno_State* state, uint32_t idx, sno_Number* out);
+
 sno_API void sno_create_string(
 	sno_State* state,
 	uint32_t idx,

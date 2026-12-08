@@ -141,6 +141,183 @@ sno_API void sno_set_number(sno_State* state, uint32_t idx, sno_Number n) {
 	state->stack_base[idx].u.number = n;
 }
 
+sno_API void sno_set_vec2(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_VEC2;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_VEC2);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 2
+	);
+}
+
+sno_API void sno_set_vec3(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_VEC3;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_VEC3);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 3
+	);
+}
+
+sno_API void sno_set_vec4(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_VEC4;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_VEC4);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_set_quat(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_QUAT;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_QUAT);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_set_mat2(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_MAT2;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_MAT2);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_set_mat3(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_MAT3;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_MAT3);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 9
+	);
+}
+
+sno_API void sno_set_mat4(sno_State* state, uint32_t idx, sno_Number* n) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert_ptr(n);
+	state->stack_base[idx].type = VT_MAT4;
+	state->stack_base[idx].u.linalg = create_linalg(state, VT_MAT4);
+	memcpy(
+		linalg_components(state->stack_base[idx].u.linalg),
+		n, sizeof(sno_Number) * 16
+	);
+}
+
+sno_API sno_Bool sno_get_bool(sno_State* state, uint32_t idx) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_BOOL);
+	return state->stack_top->u.number != 0;
+}
+
+sno_API sno_Number sno_get_number(sno_State* state, uint32_t idx) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_NUMBER);
+	return state->stack_top->u.number;
+}
+
+sno_API void sno_get_vec2(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_VEC2);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 2
+	);
+}
+
+sno_API void sno_get_vec3(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_VEC3);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 3
+	);
+}
+
+sno_API void sno_get_vec4(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_VEC4);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_get_quat(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_QUAT);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_get_mat2(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_MAT2);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 4
+	);
+}
+
+sno_API void sno_get_mat3(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_MAT3);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 9
+	);
+}
+
+sno_API void sno_get_mat4(sno_State* state, uint32_t idx, sno_Number* out) {
+	sno_assert_ptr(state);
+	sno_assert(idx < state->stack_top - state->stack_base);
+	sno_assert(state->stack_top[idx].type == VT_MAT4);
+	memcpy(
+		out,
+		linalg_components(state->stack_base[idx].u.linalg),
+		sizeof(sno_Number) * 16
+	);
+}
+
+
+
 sno_API void sno_create_string(
 	sno_State* state,
 	uint32_t idx,
