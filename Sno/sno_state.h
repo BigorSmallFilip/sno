@@ -50,6 +50,7 @@ typedef struct sno_State {
 	StringInterningSet string_set;
 	size_t mem_allocated;
 	size_t num_allocations;
+	GCObject* gc_list;
 
 	ExceptionType exception_type;
 	ExceptionJump* exception_jump;

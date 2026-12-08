@@ -422,7 +422,7 @@ IString* interpolate_istring(
 	sno_assert_ptr(values);
 	ByteDynArray buffer = { 0 };
 	for (size_t i = 0; i < (size_t)count; i++) {
-		value_to_buffer_string(state, values[i], &buffer, 4);
+		value_to_buffer_string(state, &buffer, values[i], 4);
 	}
 	return create_istring(state, (char*)buffer.buffer, buffer.count);
 }

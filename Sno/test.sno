@@ -1,6 +1,5 @@
 
-function rec() {
-	return rec()
-}
 
-rec()
+var pos = vec3(1, 2, 3)
+
+print(print)

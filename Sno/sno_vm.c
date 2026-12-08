@@ -247,7 +247,7 @@ SourceCodePos pc_to_pos(
 	return NO_POS;
 }
 
-static void vm_throw(
+static sno_no_return void vm_throw(
 	sno_State* state,
 	const uint8_t* pc,
 	const char* const format,
@@ -299,6 +299,154 @@ static void arith(sno_State* state, const uint8_t* pc, BinOp op) {
 
 
 
+static LinAlg* new_linalg(
+	sno_State* state,
+	const uint8_t* pc,
+	ValueType type,
+	Value* ctor_values,
+	uint8_t ctor_argc
+) {
+	LinAlg* linalg = create_linalg(state, type);
+	sno_assert_ptr(linalg);
+	sno_Number* components = linalg_components(linalg);
+	const size_t size = linalg_component_count[type - VT_VEC2];
+	memset(components, 0, size * sizeof(sno_Number));
+	if (ctor_argc == 1 && ctor_values[0].type == VT_NUMBER) {
+		// Single number constructor
+		sno_Number n = ctor_values[0].u.number;
+		switch (type) {
+		case VT_VEC2:
+		case VT_VEC3:
+		case VT_VEC4: {
+			for (size_t i = 0; i < size; i++) {
+				components[i] = n;
+			}
+		} break;
+		case VT_QUAT: {
+			components[3] = n;
+		} break;
+		case VT_MAT2: {
+			components[0] = n;
+			components[3] = n;
+		} break;
+		case VT_MAT3: {
+			components[0] = n;
+			components[4] = n;
+			components[8] = n;
+		} break;
+		case VT_MAT4: {
+			components[0] = n;
+			components[5] = n;
+			components[10] = n;
+			components[15] = n;
+		} break;
+		default: sno_unreachable;
+		}
+		return linalg;
+	}
+	size_t c = 0; // Current component index
+	for (size_t i = 0; i < ctor_argc; i++) {
+		const Value* value = &ctor_values[i];
+		switch (value->type) {
+		case VT_BOOL:
+		case VT_NUMBER: {
+			if (c + 1 > size) { goto too_many; }
+			linalg_components(linalg)[c++] = value->u.number;
+		} break;
+		case VT_VEC2:
+		case VT_VEC3:
+		case VT_VEC4:
+		case VT_QUAT:
+		case VT_MAT2:
+		case VT_MAT3:
+		case VT_MAT4: {
+			const int8_t arg_size = linalg_component_count[
+				value->type - VT_VEC2
+			];
+			sno_assert(arg_size >= 2 && arg_size <= 16);
+			if (c + arg_size > size) { goto too_many; }
+			memcpy(
+				&linalg_components(linalg)[c],
+				linalg_components(value->u.linalg),
+				arg_size * sizeof(sno_Number)
+			);
+			c += arg_size;
+		} break;
+		default: {
+			vm_throw(state, pc,
+				"Cannot use %s in %s constructor",
+				get_value_type_noun_phrase(value->type),
+				get_value_type_noun_phrase(type)
+			);
+		}
+		}
+	}
+	return linalg;
+
+too_many:
+	vm_throw(state, pc,
+		"Too many values for this initializer"
+	);
+}
+
+static Value vec_swizzle(
+	sno_State* state,
+	const uint8_t* pc,
+	Value* vec,
+	const IString* swizzle
+) {
+	LinAlg* linalg = vec->u.linalg;
+	if (vec->type >= VT_MAT2) {
+		vm_throw(
+			state, pc,
+			"Cannot get fields on %s",
+			get_value_type_noun_phrase(vec->type)
+		);
+	}
+	if (swizzle->swizzle_max == 0) {
+		vm_throw(
+			state, pc,
+			"Invalid vector swizzle"
+		);
+	}
+	sno_assert(swizzle->swizzle_max <= 4);
+	if (swizzle->swizzle_max > linalg_component_count[vec->type - VT_VEC2]) {
+		sno_assert(vec->type == VT_VEC2 || vec->type == VT_VEC3);
+		vm_throw(
+			state, pc,
+			"Tried to get the %uth component of a vec%u",
+			(unsigned int)swizzle->swizzle_max,
+			vec->type - VT_VEC2 + 2
+		);
+	}
+	Value out;
+	if (swizzle->length == 1) {
+		set_number(out, linalg_components(linalg)[swizzle->swizzles]);
+		return out;
+	}
+	sno_Number result_components[4];
+	for (size_t i = 0; i < swizzle->length; i++) {
+		uint8_t swizzle_component = (swizzle->swizzles >> (i * 2)) & 0b11;
+		result_components[i] = linalg_components(linalg)[swizzle_component];
+	}
+	if (swizzle->length == (size_t)linalg_component_count[vec->type - VT_VEC2]) {
+		out.u.linalg = vec->u.linalg;
+		sno_assert(vec->type == VT_VEC2 + (ValueType)swizzle->length - 2);
+		out.type = vec->type;
+	} else {
+		out.type = VT_VEC2 + (ValueType)swizzle->length - 2;
+		out.u.linalg = create_linalg(state, out.type);
+	}
+	memcpy(
+		linalg_components(out.u.linalg),
+		result_components,
+		swizzle->length * sizeof(sno_Number)
+	);
+	return out;
+}
+
+
+
 static Value get_field(
 	sno_State* state,
 	const OpCode* pc,
@@ -312,7 +460,9 @@ static Value get_field(
 	Value key;
 	key.type = VT_STRING;
 	key.u.string = name;
-	if (container->type == VT_STRING) {
+	if (container->type >= VT_VEC2 && container->type <= VT_QUAT) {
+		return vec_swizzle(state, pc, container, name);
+	} else if (container->type == VT_STRING) {
 		if (name == state->count_builtin_string) {
 			IString* string = container->u.string;
 			Value v;
@@ -663,10 +813,16 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_NEW_LINALG) {
-		Array* arr = create_array(state);
-		sno_assert(arr);
-		state->stack_top->type = VT_ARRAY;
-		state->stack_top->u.arr = arr;
+		uint8_t info = READ_U8();
+		ValueType type = (info >> 5) + VT_VEC2;
+		uint8_t ctor_argc = info & 0b00011111;
+		sno_assert(value_type_is_linalg(type));
+		state->stack_top -= ctor_argc;
+		Value* ctor_values = state->stack_top;
+		LinAlg* linalg = new_linalg(state, pc, type, ctor_values, ctor_argc);
+		sno_assert(linalg);
+		state->stack_top->type = type;
+		state->stack_top->u.linalg = linalg;
 		state->stack_top++;
 		VM_DISPATCH();
 	}
@@ -1144,10 +1300,5 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		//sno_assert(op != 0xFF);
 		//sno_unreachable;
 		vm_throw(state, pc, "Invalid instruction %i\n", (int)op);
-		break;
 	}
-#ifdef sno_DEBUG
-	sno_unreachable;
-	return 0;
-#endif
 }

@@ -66,5 +66,6 @@ DEFINE_GENERIC_DYN_ARRAY(sno_Number, Number, number);
 void link_object_to_gc(sno_State* state, GCObject* object) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(object);
-	object->gc_next = state->exception_type;
+	object->gc_next = state->gc_list;
+	state->gc_list = object;
 }

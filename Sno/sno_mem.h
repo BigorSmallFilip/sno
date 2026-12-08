@@ -134,12 +134,17 @@ DECLARE_GENERIC_DYN_ARRAY(sno_Number, Number, number);
 
 
 enum {
-	OT_LINALG,
 	OT_STRING,
 	OT_ARRAY,
 	OT_TABLE,
 	OT_BYTECODE,
-	OT_MODULE,
+	OT_VEC2,
+	OT_VEC3,
+	OT_VEC4,
+	OT_QUAT,
+	OT_MAT2,
+	OT_MAT3,
+	OT_MAT4,
 };
 typedef uint8_t GCObjectType;
 

@@ -705,15 +705,10 @@ static void linalg_constructor(Tokenizer* ts) {
 	SourceCodePos pos = ts->token.pos;
 	TokenType type = ts->token.type - TK_VEC2;
 	read_next_token(ts);
-	if (ts->token.type != TK_LPAREN) {
-		syntax_error_at_cur_token(
-			ts,
-			"Expected an opening parenthesis '('"
-		);
-	}
+	expect_token_and_skip(ts, TK_LPAREN, "Expected an opening parenthesis '('");
 	int num_values = closed_expression_list(ts, TK_RPAREN, 16);
 	shift_sp(ts->cs, 1 - num_values);
-	emit_1(ts, pos, OP_NEW_LINALG, (uint8_t)(type | num_values));
+	emit_1(ts, pos, OP_NEW_LINALG, (uint8_t)((type << 5) | num_values));
 }
 
 static void array_constructor(Tokenizer* ts) {
@@ -1123,6 +1118,7 @@ static int closed_expression_list(
 	while (1) {
 		expression(ts);
 		if (ts->token.type == TK_COMMA) {
+			num_exprs++;
 			if (num_exprs > max_exprs) {
 				syntax_error_at_cur_token(
 					ts,
@@ -1133,7 +1129,6 @@ static int closed_expression_list(
 			if (ts->token.type == closing_token) {
 				break;
 			}
-			num_exprs++;
 			continue;
 		} else if (ts->token.type == closing_token) {
 			break;

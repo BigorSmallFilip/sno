@@ -28,6 +28,9 @@ typedef enum ValueType {
 #define value_type_is_valid(type) \
 	((type) >= VT_NONE && (type) < NUM_VALUE_TYPES)
 
+#define value_type_is_linalg(type) \
+	((type) >= VT_VEC2 && (type) <= VT_MAT4)
+
 #define NUMBER_FALSE ((sno_Number)0)
 #define NUMBER_TRUE ((sno_Number)1)
 
@@ -35,6 +38,7 @@ typedef union ValueUnion {
 	uint64_t i;
 	void* ptr;
 	sno_Number number;
+	struct LinAlg* linalg;
 	struct IString* string;
 	struct Array* arr;
 	struct Table* table;
@@ -62,10 +66,16 @@ const char* const get_value_type_name(ValueType type);
 const char* const get_value_type_noun_phrase(ValueType type);
 sno_Bool value_eq(Value a, Value b);
 sno_Bool value_to_bool(Value value);
+
+void number_to_buffer_string(
+	sno_State* state,
+	ByteDynArray* buffer,
+	sno_Number number
+);
 void value_to_buffer_string(
 	sno_State* state,
-	Value value,
 	ByteDynArray* buffer,
+	Value value,
 	size_t recursion_depth
 );
 
@@ -77,7 +87,9 @@ typedef struct LinAlg {
 	gc_object_header;
 } LinAlg;
 
-#define LinAlgComponents(linalg) (sno_Number*)((linalg) + 1)
+extern const int8_t linalg_component_count[];
+
+#define linalg_components(linalg) ((sno_Number*)((linalg) + 1))
 
 LinAlg* create_linalg(struct sno_State* state, ValueType type);
 

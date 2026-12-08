@@ -25,7 +25,7 @@ static uint8_t lib_core_to_string(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	ByteDynArray buffer = { 0 };
 	for (size_t i = 0; i < argc; i++) {
-		value_to_buffer_string(state, state->stack_base[i + 1], &buffer, 4);
+		value_to_buffer_string(state, &buffer, state->stack_base[i + 1], 4);
 	}
 	set_string(
 		state->stack_base[0],

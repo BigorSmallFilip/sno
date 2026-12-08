@@ -106,11 +106,29 @@ const char* const get_value_type_noun_phrase(ValueType type) {
 	return value_type_noun_phrases[type];
 }
 
+static sno_Bool linalg_eq(ValueType type, const LinAlg* a, const LinAlg* b) {
+	sno_assert_ptr(a);
+	sno_assert_ptr(b);
+	sno_assert_ptr(a->gc_type >= OT_VEC2 && a->gc_type <= OT_MAT4);
+	sno_assert_ptr(b->gc_type >= OT_VEC2 && b->gc_type <= OT_MAT4);
+	sno_assert_ptr(a->gc_type == b->gc_type);
+	sno_assert(value_type_is_linalg(type));
+	sno_assert(a->gc_type - OT_VEC2 + VT_VEC2 == type);
+	for (int i = 0; i < linalg_component_count[type - VT_VEC2]; i++) {
+		if (linalg_components(a)[i] != linalg_components(b)[i]) {
+			return sno_FALSE;
+		}
+	}
+	return sno_TRUE;
+}
+
 sno_Bool value_eq(Value a, Value b) {
 	if (a.type != b.type) return sno_FALSE;
 	if (a.type == VT_NONE) return sno_TRUE;
 	if (a.type == VT_NUMBER) return a.u.number == b.u.number;
-	//if (a.type == VT_LINALG) return linalg_eq(a->v.u_linalg, b->v.u_linalg);
+	if (a.type >= VT_VEC2 && a.type <= VT_MAT4) {
+		return linalg_eq(a.type, a.u.linalg, b.u.linalg);
+	}
 	return a.u.i == b.u.i;
 }
 
@@ -122,10 +140,29 @@ sno_Bool value_to_bool(Value value) {
 	}
 }
 
+void number_to_buffer_string(
+	sno_State* state,
+	ByteDynArray* buffer,
+	sno_Number number
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(buffer);
+	char buf[128];
+	int len;
+	if (sno_number_is_valid_i64(number)) {
+		len = snprintf(buf, 127, "%lli", (long long int)number);
+	} else {
+		len = snprintf(buf, 127, "%g", number);
+	}
+	byte_dyn_array_push_n(state, buffer,
+		(uint8_t*)buf, (size_t)len
+	);
+}
+
 void value_to_buffer_string(
 	sno_State* state,
-	Value value,
 	ByteDynArray* buffer,
+	Value value,
 	size_t recursion_depth
 ) {
 	sno_assert_ptr(state);
@@ -133,43 +170,46 @@ void value_to_buffer_string(
 	sno_assert(value_type_is_valid(value.type));
 	switch (value.type) {
 	case VT_NONE:
-		byte_dyn_array_push_n(
-			state, buffer,
+		byte_dyn_array_push_n(state, buffer,
 			(uint8_t*)sno_string_comma_length("none")
 		);
 		return;
 	case VT_BOOL:
 		if (value.u.number != 0) {
-			byte_dyn_array_push_n(
-				state, buffer,
+			byte_dyn_array_push_n(state, buffer,
 				(uint8_t*)sno_string_comma_length("true")
 			);
 		} else {
-			byte_dyn_array_push_n(
-				state, buffer,
+			byte_dyn_array_push_n(state, buffer,
 				(uint8_t*)sno_string_comma_length("false")
 			);
 		}
 		return;
 	case VT_NUMBER: {
-		char buf[512] = { 0 };
-		int len;
-		sno_Number number = value.u.number;
-		if (sno_number_is_valid_i64(number)) {
-			len = snprintf(buf, 511, "%lli", (long long int)number);
-		} else {
-			len = snprintf(buf, 511, "%g", number);
-		}
-		byte_dyn_array_push_n(
-			state, buffer,
-			(uint8_t*)buf, (size_t)len
-		);
+		number_to_buffer_string(state, buffer, value.u.number);
 		return;
 	}
+	case VT_VEC2:
+	case VT_VEC3:
+	case VT_VEC4:
+	case VT_QUAT:
+	case VT_MAT2:
+	case VT_MAT3:
+	case VT_MAT4:
+		sno_assert(strlen(get_value_type_name(value.type)) == 4); // lol
+		byte_dyn_array_push_n(state, buffer,
+			(const uint8_t*)get_value_type_name(value.type),
+			4
+		);
+		for (int i = 0; i < linalg_component_count[value.type - VT_VEC2]; i++) {
+			number_to_buffer_string(state, buffer,
+				linalg_components(value.u.linalg)[i]
+			);
+		}
+		return;
 	case VT_STRING:
 		if (value.u.string->length > 0) {
-			byte_dyn_array_push_n(
-				state, buffer,
+			byte_dyn_array_push_n(state, buffer,
 				(uint8_t*)istring_chars(value.u.string),
 				(unsigned int)value.u.string->length
 			);
@@ -178,22 +218,18 @@ void value_to_buffer_string(
 	case VT_ARRAY: {
 		Array* arr = value.u.arr;
 		if (recursion_depth == 0) {
-			byte_dyn_array_push_n(
-				state, buffer,
+			byte_dyn_array_push_n(state, buffer,
 				(uint8_t*)sno_string_comma_length("[...]")
 			);
 		} else {
 			byte_dyn_array_push(state, buffer, (uint8_t*)"[");
 			for (size_t i = 0; i < arr->values.count; i++) {
-				value_to_buffer_string(
-					state,
+				value_to_buffer_string(state, buffer,
 					arr->values.buffer[i],
-					buffer,
 					recursion_depth - 1
 				);
 				if (i != arr->values.count - 1) {
-					byte_dyn_array_push_n(
-						state, buffer,
+					byte_dyn_array_push_n(state, buffer,
 						(uint8_t*)sno_string_comma_length(", ")
 					);
 				}
@@ -204,8 +240,7 @@ void value_to_buffer_string(
 	case VT_TABLE: {
 		Table* table = value.u.table;
 		if (recursion_depth == 0) {
-			byte_dyn_array_push_n(
-				state, buffer,
+			byte_dyn_array_push_n(state, buffer,
 				(uint8_t*)sno_string_comma_length("{...}")
 			);
 		} else {
@@ -217,8 +252,7 @@ void value_to_buffer_string(
 					if (first) {
 						first = sno_FALSE;
 					} else {
-						byte_dyn_array_push_n(
-							state, buffer,
+						byte_dyn_array_push_n(state, buffer,
 							(uint8_t*)sno_string_comma_length(", ")
 						);
 					}
@@ -228,25 +262,42 @@ void value_to_buffer_string(
 					Value v;
 					v.type = entry->value_type;
 					v.u = entry->value_union;
-					value_to_buffer_string(state, k, buffer, recursion_depth - 1);
-					byte_dyn_array_push_n(
-						state, buffer,
+					value_to_buffer_string(state, buffer, k, recursion_depth - 1);
+					byte_dyn_array_push_n(state, buffer,
 						(uint8_t*)sno_string_comma_length(": ")
 					);
-					value_to_buffer_string(state, v, buffer, recursion_depth - 1);
+					value_to_buffer_string(state, buffer, v, recursion_depth - 1);
 				}
 			}
 			byte_dyn_array_push(state, buffer, (uint8_t*)"}");
 		}
 	} return;
-	case VT_BYTECODE: printf(
-		"<Sno function \"%.*s\">",
-		(unsigned int)value.u.bytecode->name->length,
-		istring_chars(value.u.bytecode->name)
-	); return;
-	case VT_FOREIGN_FUNCTION:
-		printf("<Foreign function>");
+	case VT_BYTECODE: {
+		IString* name = value.u.bytecode->name;
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length("<Sno function \"")
+		);
+		byte_dyn_array_push_n(state, buffer,
+			(const uint8_t*)istring_chars(name), name->length
+		);
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length("\">")
+		);
 		return;
+	}
+	case VT_FOREIGN_FUNCTION: {
+		IString* name = value.u.foreign_function->name;
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length("<Foreign function \"")
+		);
+		byte_dyn_array_push_n(state, buffer,
+			(const uint8_t*)istring_chars(name), name->length
+		);
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length("\">")
+		);
+		return;
+	}
 	default:
 		sno_not_implemented;
 		break;
@@ -262,6 +313,24 @@ void print_value(Value value) {
 		value.u.number != 0.0 ? "true" : "false"
 	); return;
 	case VT_NUMBER: print_number(value.u.number); return;
+	case VT_VEC2:
+	case VT_VEC3:
+	case VT_VEC4:
+	case VT_QUAT:
+	case VT_MAT2:
+	case VT_MAT3:
+	case VT_MAT4: {
+		printf("%s(", get_value_type_name(value.type));
+		int component_count = linalg_component_count[value.type - VT_VEC2];
+		for (int i = 0; i < component_count; i++) {
+			print_number(linalg_components(value.u.linalg)[i]);
+			if (i + 1 < component_count) {
+				printf(", ");
+			}
+		}
+		printf(")");
+		return;
+	}
 	case VT_STRING: printf(
 		"%.*s",
 		(unsigned int)value.u.string->length,
@@ -269,14 +338,24 @@ void print_value(Value value) {
 	); return;
 	case VT_ARRAY: print_array(value.u.arr); return;
 	case VT_TABLE: print_table(value.u.table); return;
-	case VT_BYTECODE: printf(
-		"<Sno function \"%.*s\">",
-		(unsigned int)value.u.bytecode->name->length,
-		istring_chars(value.u.bytecode->name)
-	); return;
-	case VT_FOREIGN_FUNCTION:
-		printf("<Foreign function>");
+	case VT_BYTECODE: {
+		IString* name = value.u.bytecode->name;
+		printf(
+			"<Sno function \"%.*s\">",
+			(unsigned int)name->length,
+			istring_chars(name)
+		);
 		return;
+	}
+	case VT_FOREIGN_FUNCTION: {
+		IString* name = value.u.foreign_function->name;
+		printf(
+			"<Foreign function \"%.*s\">",
+			(unsigned int)name->length,
+			istring_chars(name)
+		);
+		return;
+	}
 	default:
 		sno_not_implemented;
 		break;
@@ -285,8 +364,19 @@ void print_value(Value value) {
 
 
 
+const int8_t linalg_component_count[] = {
+	2, 3, 4, 4, 4, 9, 16,
+};
+
 LinAlg* create_linalg(sno_State* state, ValueType type) {
-	return nullptr;
+	sno_assert(value_type_is_linalg(type));
+	LinAlg* linalg = state_alloc(
+		state,
+		sizeof(LinAlg) +
+		linalg_component_count[type - VT_VEC2] * sizeof(sno_Number)
+	);
+	linalg->gc_type = (GCObjectType)(OT_VEC2 + type - VT_VEC2);
+	return linalg;
 }
 
 
