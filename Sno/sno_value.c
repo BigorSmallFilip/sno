@@ -195,18 +195,31 @@ void value_to_buffer_string(
 	case VT_QUAT:
 	case VT_MAT2:
 	case VT_MAT3:
-	case VT_MAT4:
+	case VT_MAT4: {
 		sno_assert(strlen(get_value_type_name(value.type)) == 4); // lol
 		byte_dyn_array_push_n(state, buffer,
 			(const uint8_t*)get_value_type_name(value.type),
 			4
 		);
-		for (int i = 0; i < linalg_length[value.type - VT_VEC2]; i++) {
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length("(")
+		);
+		int component_count = linalg_length[value.type - VT_VEC2];
+		for (int i = 0; i < component_count; i++) {
 			number_to_buffer_string(state, buffer,
 				linalg_components(value.u.linalg)[i]
 			);
+			if (i + 1 < component_count) {
+				byte_dyn_array_push_n(state, buffer,
+					(uint8_t*)sno_string_comma_length(", ")
+				);
+			}
 		}
+		byte_dyn_array_push_n(state, buffer,
+			(uint8_t*)sno_string_comma_length(")")
+		);
 		return;
+	}
 	case VT_STRING:
 		if (value.u.string->length > 0) {
 			byte_dyn_array_push_n(state, buffer,
