@@ -22,6 +22,20 @@ sno_Number random_number(sno_State* state) {
 	return n;
 }
 
+void dot_prod_n(
+	sno_Number* sno_restrict result,
+	sno_Number* lhs,
+	sno_Number* rhs,
+	int n
+) {
+	sno_assert_ptr(result);
+	sno_assert_ptr(lhs);
+	sno_assert_ptr(rhs);
+	for (size_t i = 0; i < n; i++) {
+		result[i] = lhs[i] * rhs[i];
+	}
+}
+
 void matrix_mul(
 	sno_Number* sno_restrict result,
 	sno_Number* lhs,
@@ -36,8 +50,27 @@ void matrix_mul(
 		for (size_t i = 0; i < lhs_rows; i++) {
 			result[i + j * lhs_rows] = 0;
 			for (size_t k = 0; k < lhs_columns; k++) {
-				result[i + j * lhs_rows] += lhs[i + k * lhs_rows] * rhs[k + j * rhs_rows];
+				result[i + j * lhs_rows] +=
+					lhs[i + k * lhs_rows] * rhs[k + j * rhs_rows];
 			}
 		}
 	}
+}
+
+void quat_mul_vec3(
+	sno_Number* sno_restrict result_vec3,
+	sno_Number* quat,
+	sno_Number* vec3
+) {
+	sno_assert_ptr(result_vec3);
+	sno_assert_ptr(quat);
+	sno_assert_ptr(vec3);
+	sno_Number qv[3] = { quat[0], quat[1], quat[2] };
+	sno_Number qw = quat[3];
+	
+	sno_Number 
+	// Do the math
+	vprime = 2.0f * dot(qv, v) * qv
+		+ (s * s - dot(qv, qv)) * v
+		+ 2.0f * s * cross(qv, v);
 }
