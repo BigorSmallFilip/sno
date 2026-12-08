@@ -114,7 +114,7 @@ static sno_Bool linalg_eq(ValueType type, const LinAlg* a, const LinAlg* b) {
 	sno_assert_ptr(a->gc_type == b->gc_type);
 	sno_assert(value_type_is_linalg(type));
 	sno_assert(a->gc_type - OT_VEC2 + VT_VEC2 == type);
-	for (int i = 0; i < linalg_component_count[type - VT_VEC2]; i++) {
+	for (int i = 0; i < linalg_length[type - VT_VEC2]; i++) {
 		if (linalg_components(a)[i] != linalg_components(b)[i]) {
 			return sno_FALSE;
 		}
@@ -201,7 +201,7 @@ void value_to_buffer_string(
 			(const uint8_t*)get_value_type_name(value.type),
 			4
 		);
-		for (int i = 0; i < linalg_component_count[value.type - VT_VEC2]; i++) {
+		for (int i = 0; i < linalg_length[value.type - VT_VEC2]; i++) {
 			number_to_buffer_string(state, buffer,
 				linalg_components(value.u.linalg)[i]
 			);
@@ -321,7 +321,7 @@ void print_value(Value value) {
 	case VT_MAT3:
 	case VT_MAT4: {
 		printf("%s(", get_value_type_name(value.type));
-		int component_count = linalg_component_count[value.type - VT_VEC2];
+		int component_count = linalg_length[value.type - VT_VEC2];
 		for (int i = 0; i < component_count; i++) {
 			print_number(linalg_components(value.u.linalg)[i]);
 			if (i + 1 < component_count) {
@@ -364,8 +364,16 @@ void print_value(Value value) {
 
 
 
-const int8_t linalg_component_count[] = {
+const int8_t linalg_length[] = {
 	2, 3, 4, 4, 4, 9, 16,
+};
+
+const int8_t linalg_rows[] = {
+	2, 3, 4, 4, 2, 3, 4,
+};
+
+const int8_t linalg_columns[] = {
+	1, 1, 1, 1, 2, 3, 4,
 };
 
 LinAlg* create_linalg(sno_State* state, ValueType type) {
@@ -373,7 +381,7 @@ LinAlg* create_linalg(sno_State* state, ValueType type) {
 	LinAlg* linalg = state_alloc(
 		state,
 		sizeof(LinAlg) +
-		linalg_component_count[type - VT_VEC2] * sizeof(sno_Number)
+		linalg_length[type - VT_VEC2] * sizeof(sno_Number)
 	);
 	linalg->gc_type = (GCObjectType)(OT_VEC2 + type - VT_VEC2);
 	return linalg;

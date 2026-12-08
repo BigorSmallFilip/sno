@@ -1,6 +1,7 @@
 #include "sno_vm.h"
 
 #include "sno_compiler.h"
+#include "sno_math.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <math.h>
@@ -67,6 +68,37 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 3, -2, "END_CONTAINER_FOR_LOOP" },
 	{ 1, 2, -1, "CALL" },
 	{ 0, 2,  0, "RETURN" },
+};
+
+
+
+const char* const binop_fancy_names[] = {
+	"add",
+	"subtract",
+	"multiply",
+	"divide",
+	"integer divide",
+	"mod",
+	"pow",
+	"bitwise and",
+	"bitwise or",
+	"bitwise xor",
+	"bitwise shift left",
+	"bitwise shift right",
+	"less than",
+	"greater than",
+	"less than or equal",
+	"greater than or equal",
+	"equal",
+	"not equal",
+};
+
+const char* const unop_names[] = {
+	"NEG",
+	"INC",
+	"DEC",
+	"BITFLIP",
+	"LNOT",
 };
 
 
@@ -281,20 +313,14 @@ static sno_no_return void vm_throw(
 	state_throw(state, EXCEPTION_RUNTIME_ERROR, msg, length);
 }
 
-static void arith(sno_State* state, const uint8_t* pc, BinOp op) {
-	sno_assert_ptr(state);
-	sno_assert_ptr(pc);
-	sno_assert_ptr(op >= 0 && op < NUM_BINOPS);
-}
-
-#define OP_ARITH(binop, name)										      \
-	state->stack_top--;												      \
-	if (state->stack_top[0].type == VT_NUMBER &&					      \
-		state->stack_top[-1].type == VT_NUMBER						      \
-		) {															      \
-		state->stack_top[-1].u.number binop state->stack_top[0].u.number; \
-	} else {														      \
-		arith(state, pc, BINOP_##name);								      \
+#define OP_ARITH(binop_eq, name)										     \
+	state->stack_top--;												         \
+	if (state->stack_top[0].type == VT_NUMBER &&					         \
+		state->stack_top[-1].type == VT_NUMBER						         \
+		) {															         \
+		state->stack_top[-1].u.number binop_eq state->stack_top[0].u.number; \
+	} else {														         \
+		binop(state, pc, BINOP_##name);								      	 \
 	}
 
 
@@ -309,7 +335,7 @@ static LinAlg* new_linalg(
 	LinAlg* linalg = create_linalg(state, type);
 	sno_assert_ptr(linalg);
 	sno_Number* components = linalg_components(linalg);
-	const size_t size = linalg_component_count[type - VT_VEC2];
+	const size_t size = linalg_length[type - VT_VEC2];
 	memset(components, 0, size * sizeof(sno_Number));
 	if (ctor_argc == 1 && ctor_values[0].type == VT_NUMBER) {
 		// Single number constructor
@@ -360,7 +386,7 @@ static LinAlg* new_linalg(
 		case VT_MAT2:
 		case VT_MAT3:
 		case VT_MAT4: {
-			const int8_t arg_size = linalg_component_count[
+			const int8_t arg_size = linalg_length[
 				value->type - VT_VEC2
 			];
 			sno_assert(arg_size >= 2 && arg_size <= 16);
@@ -410,7 +436,7 @@ static Value vec_swizzle(
 		);
 	}
 	sno_assert(swizzle->swizzle_max <= 4);
-	if (swizzle->swizzle_max > linalg_component_count[vec->type - VT_VEC2]) {
+	if (swizzle->swizzle_max > linalg_length[vec->type - VT_VEC2]) {
 		sno_assert(vec->type == VT_VEC2 || vec->type == VT_VEC3);
 		vm_throw(
 			state, pc,
@@ -429,7 +455,7 @@ static Value vec_swizzle(
 		uint8_t swizzle_component = (swizzle->swizzles >> (i * 2)) & 0b11;
 		result_components[i] = linalg_components(linalg)[swizzle_component];
 	}
-	if (swizzle->length == (size_t)linalg_component_count[vec->type - VT_VEC2]) {
+	if (swizzle->length == (size_t)linalg_length[vec->type - VT_VEC2]) {
 		out.u.linalg = vec->u.linalg;
 		sno_assert(vec->type == VT_VEC2 + (ValueType)swizzle->length - 2);
 		out.type = vec->type;
@@ -525,6 +551,24 @@ static Value get_field(
 
 
 
+static void set_swizzle(
+	sno_State* state,
+	const uint8_t* pc,
+	Value* lhs,
+	Value* rhs,
+	const IString* swizzle
+) {
+	
+	if (lhs->type >= VT_MAT2) {
+		vm_throw(
+			state, pc,
+			"Cannot swizzle on %s",
+			get_value_type_noun_phrase(lhs->type)
+		);
+	}
+	
+}
+
 static void set_field(
 	sno_State* state,
 	const OpCode* pc,
@@ -538,7 +582,9 @@ static void set_field(
 	Value key;
 	key.type = VT_STRING;
 	key.u.string = name;
-	if (container->type == VT_TABLE) {
+	if (container->type >= VT_VEC2 && container->type <= VT_QUAT) {
+		set_swizzle(state, pc, container, value, name);
+	} else if (container->type == VT_TABLE) {
 		Table* table = container->u.table;
 		Table* prototype = table->prototype;
 		if (!prototype) {
@@ -593,6 +639,252 @@ static size_t valid_int_index(
 	}
 	return i;
 }
+
+static sno_NumberInt check_bit_shift_size(
+	sno_State* state,
+	const uint8_t* pc,
+	sno_Number n
+) {
+	if (!sno_number_is_valid_i64(n)) {
+		vm_throw(state, pc, "Bit shift isn't an integer (%g)", n);
+	}
+	sno_NumberInt i = (sno_NumberInt)n;
+	if (i < 0) {
+		vm_throw(state, pc, "Bit shift can't be negative. It was (%i)", i);
+	}
+	if (i > 31) {
+		vm_throw(state, pc, "Bit shift can't be greater than 31, it was (%i)", i);
+	}
+	return i;
+}
+
+static inline void number_binop_number(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op,
+	Value* lhs,
+	Value* rhs
+) {
+	ValueType* result_type = &lhs->type;
+	*result_type = VT_NUMBER;
+	sno_Number* lhs_n = &lhs->u.number;
+	sno_Number rhs_n = rhs->u.number;
+	switch (op) {
+	case BINOP_ADD: *lhs_n += rhs_n; break;
+	case BINOP_SUB: *lhs_n -= rhs_n; break;
+	case BINOP_MUL: *lhs_n *= rhs_n; break;
+	case BINOP_DIV: *lhs_n /= rhs_n; break;
+	case BINOP_IDIV: *lhs_n = sno_idiv(*lhs_n, rhs_n); break;
+	case BINOP_MOD: *lhs_n = sno_mod(*lhs_n, rhs_n); break;
+	case BINOP_POW: *lhs_n = sno_pow(*lhs_n, rhs_n); break;
+	case BINOP_BAND: *lhs_n = (sno_Number)(((sno_NumberInt)*lhs_n) & ((sno_NumberInt)rhs_n)); break;
+	case BINOP_BOR: *lhs_n = (sno_Number)(((sno_NumberInt)*lhs_n) | ((sno_NumberInt)rhs_n)); break;
+	case BINOP_BXOR: *lhs_n = (sno_Number)(((sno_NumberInt)*lhs_n) ^ ((sno_NumberInt)rhs_n)); break;
+	case BINOP_SHL: *lhs_n = (sno_Number)(((sno_NumberInt)*lhs_n) << check_bit_shift_size(state, pc, rhs_n)); break;
+	case BINOP_SHR: *lhs_n = (sno_Number)(((sno_NumberInt)*lhs_n) >> check_bit_shift_size(state, pc, rhs_n)); break;
+	case BINOP_LT: *lhs_n = (sno_Number)(*lhs_n < rhs_n); *result_type = VT_BOOL; break;
+	case BINOP_GT: *lhs_n = (sno_Number)(*lhs_n > rhs_n); *result_type = VT_BOOL; break;
+	case BINOP_LE: *lhs_n = (sno_Number)(*lhs_n <= rhs_n); *result_type = VT_BOOL; break;
+	case BINOP_GE: *lhs_n = (sno_Number)(*lhs_n >= rhs_n); *result_type = VT_BOOL; break;
+	case BINOP_EQ: *lhs_n = (sno_Number)(*lhs_n == rhs_n); *result_type = VT_BOOL; break;
+	case BINOP_NEQ: *lhs_n = (sno_Number)(*lhs_n != rhs_n); *result_type = VT_BOOL; break;
+	default: sno_unreachable;
+	}
+}
+
+static sno_Number number_arith(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op,
+	sno_Number lhs,
+	sno_Number rhs
+) {
+	switch (op) {
+	case BINOP_ADD: return lhs + rhs;
+	case BINOP_SUB: return lhs - rhs;
+	case BINOP_MUL: return lhs * rhs;
+	case BINOP_DIV: return lhs / rhs;
+	case BINOP_IDIV:
+		if (rhs == 0) {
+			vm_throw(state, pc, "Integer division by 0");
+		}
+		return sno_idiv(lhs, rhs);
+	case BINOP_MOD: return sno_mod(lhs, rhs);
+	case BINOP_POW: return sno_pow(lhs, rhs);
+	case BINOP_BAND: return (sno_Number)(((sno_NumberInt)lhs) & ((sno_NumberInt)rhs));
+	case BINOP_BOR: return (sno_Number)(((sno_NumberInt)lhs) | ((sno_NumberInt)rhs));
+	case BINOP_BXOR: return (sno_Number)(((sno_NumberInt)lhs) ^ ((sno_NumberInt)rhs));
+	case BINOP_SHL: {
+		return (sno_Number)(((sno_NumberInt)lhs) << check_bit_shift_size(state, pc, rhs));
+	}
+	case BINOP_SHR: {
+		return (sno_Number)(((sno_NumberInt)lhs) >> check_bit_shift_size(state, pc, rhs));
+	}
+	default: sno_unreachable;
+	}
+	return 0;
+}
+
+static inline void linalg_binop_number(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op,
+	Value* lhs,
+	Value* rhs
+) {
+	LinAlg* linalg;
+	if (value_type_is_linalg(lhs->type)) {
+		linalg = lhs->u.linalg;
+		sno_Number number = rhs->u.number;
+		const size_t length = linalg_length[lhs->type - VT_VEC2];
+		for (size_t i = 0; i < length; i++) {
+			linalg_components(linalg)[i] = number_arith(state, pc,
+				op, linalg_components(linalg)[i], number
+			);
+		}
+	} else {
+		linalg = rhs->u.linalg;
+		sno_Number number = lhs->u.number;
+		const size_t length = linalg_length[rhs->type - VT_VEC2];
+		for (size_t i = 0; i < length; i++) {
+			linalg_components(linalg)[i] = number_arith(state, pc,
+				op, number, linalg_components(linalg)[i]
+			);
+		}
+		lhs->type = rhs->type;
+		lhs->u.linalg = linalg;
+	}
+}
+
+static inline void linalg_binop_linalg(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op,
+	Value* lhs,
+	Value* rhs
+) {
+	ValueType lt = lhs->type;
+	ValueType rt = rhs->type;
+	const size_t llength = linalg_length[lt - VT_VEC2];
+	if (op == BINOP_MUL) {
+		if (lt <= VT_VEC4) {
+			goto component_wise;
+		}
+		if (lt >= VT_MAT2 && lt <= VT_MAT4) {
+			if (rt != VT_QUAT) {
+				sno_Number result[16];
+				size_t mat_size = lt - VT_MAT2 + 2;
+				matrix_mul(
+					result,
+					linalg_components(lhs->u.linalg),
+					linalg_components(rhs->u.linalg),
+					mat_size,
+					mat_size,
+					linalg_rows[rt],
+					linalg_columns[rt]
+				);
+				memcpy(
+					linalg_components(lhs->u.linalg),
+					result,
+					llength * sizeof(sno_Number)
+				);
+			} else {
+				sno_not_implemented;
+			}
+		}
+	} else if (op == BINOP_DIV || op == BINOP_IDIV) {
+		sno_not_implemented;
+	} else {
+	component_wise:
+		// Component-wise
+		if (lt != rt) {
+			goto invalid_types;
+		}
+		for (size_t i = 0; i < llength; i++) {
+			linalg_components(lhs->u.linalg)[i] = number_arith(state, pc,
+				op,
+				linalg_components(lhs->u.linalg)[i],
+				linalg_components(rhs->u.linalg)[i]
+			);
+		}
+	}
+	return;
+invalid_types:
+	vm_throw(
+		state, pc,
+		"Attempted to %s %s and %s",
+		binop_fancy_names[op],
+		get_value_type_noun_phrase(lhs->type),
+		get_value_type_noun_phrase(rhs->type)
+	);
+}
+
+static inline void binop(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op
+) {
+	Value* lhs = &state->stack_top[-1];
+	Value* rhs = &state->stack_top[0];
+	sno_assert(op >= 0 && op <= BINOP_LOR);
+	ValueType type_l = lhs->type;
+	ValueType type_r = rhs->type;
+	sno_Bool l_is_number = (type_l == VT_BOOL || type_l == VT_NUMBER);
+	sno_Bool r_is_number = (type_r == VT_BOOL || type_r == VT_NUMBER);
+	if (sno_likely(l_is_number && r_is_number)) {
+		number_binop_number(state, pc, op, lhs, rhs);
+		return;
+	}
+	if (op == BINOP_EQ || op == BINOP_NEQ) {
+		lhs->u.number = (value_eq(*lhs, *rhs) ==
+			(op == BINOP_EQ)) ?
+			NUMBER_TRUE :
+			NUMBER_FALSE;
+		lhs->type = VT_BOOL;
+		return;
+	}
+	if (op >= BINOP_LT && op <= BINOP_GE) {
+		vm_throw(
+			state, pc,
+			"Relational operators only work on numbers, not %s and %s",
+			get_value_type_noun_phrase(lhs->type),
+			get_value_type_noun_phrase(rhs->type)
+		);
+	}
+	if (type_l == VT_NONE ||
+		(type_l >= VT_STRING && type_l <= VT_FOREIGN_FUNCTION) ||
+		type_r == VT_NONE ||
+		(type_r >= VT_STRING && type_r <= VT_FOREIGN_FUNCTION)
+	) {
+		goto invalid_types;
+	}
+	sno_Bool l_is_linalg = value_type_is_linalg(type_l);
+	sno_Bool r_is_linalg = value_type_is_linalg(type_r);
+	if ((l_is_number && r_is_linalg) || (l_is_linalg && r_is_number)) {
+		// Number and linalg
+		linalg_binop_number(state, pc, op, lhs, rhs);
+		sno_assert(value_type_is_linalg(lhs->type));
+		return;
+	}
+	if (l_is_linalg && r_is_linalg) {
+		linalg_binop_linalg(
+			state, pc,
+			op, lhs, rhs
+		);
+		sno_assert(value_type_is_linalg(lhs->type));
+		return;
+	}
+invalid_types:
+	vm_throw(
+		state, pc,
+		"Attempted to %s %s and %s",
+		binop_fancy_names[op],
+		get_value_type_noun_phrase(lhs->type),
+		get_value_type_noun_phrase(rhs->type)
+	);
+}
+
+
 
 static Value get_index(
 	sno_State* state,
@@ -1034,7 +1326,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				(int32_t)(state->stack_top[0].u.number)
 			);
 		} else {
-			arith(state, pc, BINOP_IDIV);
+			binop(state, pc, BINOP_IDIV);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_MOD)
@@ -1047,7 +1339,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				state->stack_top[-0].u.number
 			);
 		} else {
-			arith(state, pc, BINOP_MOD);
+			binop(state, pc, BINOP_MOD);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_POW)
@@ -1060,7 +1352,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				state->stack_top[-0].u.number
 			);
 		} else {
-			arith(state, pc, BINOP_POW);
+			binop(state, pc, BINOP_POW);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_BAND) OP_ARITH(+=, BAND) VM_DISPATCH();

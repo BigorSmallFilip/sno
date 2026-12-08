@@ -87,7 +87,9 @@ typedef struct LinAlg {
 	gc_object_header;
 } LinAlg;
 
-extern const int8_t linalg_component_count[];
+extern const int8_t linalg_length[];
+extern const int8_t linalg_rows[];
+extern const int8_t linalg_columns[];
 
 #define linalg_components(linalg) ((sno_Number*)((linalg) + 1))
 
