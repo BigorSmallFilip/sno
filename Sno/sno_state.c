@@ -620,6 +620,33 @@ sno_API sno_Bool sno_compile(sno_State* state) {
 	return sno_TRUE;
 }
 
+sno_API void sno_run_file(
+	sno_State* state,
+	const char* const path,
+	size_t path_length
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(path);
+	IString* source_code = load_istring_from_file(state, path, path_length);
+	if (!source_code) {
+		sno_throw_runtime_error(
+			state,
+			"Couldn't open file \"%.*s\"\n",
+			(unsigned int)path_length,
+			path
+		);
+	}
+	Bytecode* bytecode = compile_source_code(
+		state,
+		create_istring(state, path, path_length),
+		source_code
+	);
+	sno_reserve_stack(state, 2);
+	set_bytecode(state->stack_base[0], bytecode);
+	set_none(state->stack_base[1]);
+	sno_call(state, 0, 0);
+}
+
 
 
 sno_API uint8_t sno_call(sno_State* state, uint8_t argc, uint8_t retc) {

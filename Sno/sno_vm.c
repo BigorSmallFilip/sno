@@ -722,7 +722,9 @@ static sno_Number number_arith(
 	}
 	default: sno_unreachable;
 	}
+#ifdef sno_DEBUG
 	return 0;
+#endif
 }
 
 static inline void linalg_binop_number(

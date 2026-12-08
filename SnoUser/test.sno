@@ -1,12 +1,14 @@
 
-const Person = {
-	function new(name, age) {
-		const person = {
-			name,
-			age,
-		}
-		return person
-	}
-}
+print("Hello")
 
-print(Person)
+print(vec3(1, 2, 3) & 1)
+
+var position = vec3(10, 20, -30)
+print("position = \(position)")
+
+var msg = "position = \(position)".to_upper().to_lower()
+print(msg)
+
+for i = 0, 10 {
+	print(i)
+}
