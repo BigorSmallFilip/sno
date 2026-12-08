@@ -68,7 +68,8 @@ extern const sno_Library lib_math[];
 extern const sno_Library lib_string[];
 extern const sno_Library lib_table[];
 
-
+#define assert_valid_slot(slot) \
+	sno_assert(slot < state->stack_top - state->stack_base)
 
 void ensure_stack_capacity(sno_State* state, uint32_t free_slots);
 

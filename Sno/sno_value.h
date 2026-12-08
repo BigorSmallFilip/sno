@@ -111,6 +111,8 @@ void array_push_n(
 	size_t count
 );
 Value array_pop(struct sno_State* state, Array* arr);
+Value array_get(struct sno_State* state, Array* arr, size_t idx);
+void array_set(struct sno_State* state, Array* arr, size_t idx, Value item);
 sno_ISize array_index_of(const Array* arr, Value v);
 
 

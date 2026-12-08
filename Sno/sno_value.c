@@ -439,6 +439,22 @@ Value array_pop(sno_State* state, Array* arr) {
 	return arr->values.buffer[--arr->values.count];
 }
 
+Value array_get(sno_State* state, Array* arr, size_t idx) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(arr);
+	sno_assert(idx < arr->values.count);
+	Value out;
+	out = arr->values.buffer[idx];
+	return out;
+}
+
+void array_set(sno_State* state, Array* arr, size_t idx, Value item) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(arr);
+	sno_assert(idx < arr->values.count);
+	arr->values.buffer[idx] = item;
+}
+
 sno_ISize array_index_of(const Array* arr, Value v) {
 	sno_assert_ptr(arr);
 	sno_assert(arr->values.count < PTRDIFF_MAX);
