@@ -168,13 +168,15 @@ static void print_instructions(const Bytecode* bytecode) {
 			printf("%.*s", (unsigned int)name->length, istring_chars(name));
 		} break;
 		case OP_JMP_IF_FALSE:
+			printf("to %u", pc + arg);
+			break;
 		case OP_JMP:
 		case OP_START_NUMERIC_FOR_LOOP:
 		case OP_START_CONTAINER_FOR_LOOP:
 		case OP_AND:
-		case OP_OR: {
-			printf("to %u", pc + arg);
-		} break;
+		case OP_OR:
+			printf("to %u", pc + arg - 2);
+			break;
 		case OP_END_NUMERIC_FOR_LOOP:
 		case OP_END_CONTAINER_FOR_LOOP:
 		case OP_JMP_BACK: {
@@ -207,7 +209,7 @@ static void print_instructions(const Bytecode* bytecode) {
 
 void print_bytecode(const Bytecode* bytecode) {
 	if (!bytecode) {
-		printf("No bytecode\n");
+		printf("Null bytecode\n");
 		return;
 	}
 	printf(
@@ -1027,7 +1029,7 @@ static void set_index(
 	print_stack(state); \
     printf( \
         "pc=% 5u % 22s > sp=%u\n", \
-        (unsigned int)(pc - bytecode->instructions), \
+        (unsigned int)(pc - bytecode->instructions - 1), \
         opcode_info[op].name, \
         (unsigned int)(state->stack_top - state->stack) \
 	); \

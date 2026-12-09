@@ -4,6 +4,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "sno_compiler.h"
+
+
+
 static uint8_t lib_core_print(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	for (size_t i = 0; i < argc; i++) {
@@ -47,6 +51,14 @@ static uint8_t lib_core_to_number(sno_State* state, uint8_t argc) {
 	sno_Number n = istring_to_number(input, base);
 	set_number(state->stack_base[0], n);
 	set_retc(1);
+}
+
+static uint8_t lib_core_print_bytecode(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	check_arg_type(state, 1, VT_BYTECODE);
+	print_bytecode(state->stack_base[1].u.bytecode);
+	set_retc(0);
 }
 
 static uint8_t lib_core_input(sno_State* state, uint8_t argc) {
@@ -133,6 +145,7 @@ const sno_Library lib_core[] = {
 	sno_Fn(core, printnl),
 	sno_Fn(core, to_string),
 	sno_Fn(core, to_number),
+	sno_Fn(core, print_bytecode),
 	sno_Fn(core, input),
 	sno_Fn(core, ord),
 	sno_Fn(core, chr),

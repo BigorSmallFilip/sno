@@ -1,6 +1,6 @@
 #include "sno_compiler.h"
 
-#define DEBUG_PRINT_PARSER
+//#define DEBUG_PRINT_PARSER
 
 DEFINE_GENERIC_DYN_ARRAY(SourceCodePos, SourceCodePos, pos);
 DEFINE_GENERIC_DYN_ARRAY(PC, PC, pc);
@@ -1159,7 +1159,7 @@ static void if_statement(Tokenizer* ts) {
 	PC jump_to = (PC)(ts->cs->instructions.count);
 	if (ts->token.type == TK_ELSE) {
 		SourceCodePos else_pos = ts->token.pos;
-		jump_to++;
+		jump_to += 3;
 		read_next_token(ts);
 		PC else_jump_from = emit_2(ts, NO_POS, OP_JMP, 0);
 		if (ts->token.type == TK_IF) {

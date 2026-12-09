@@ -94,6 +94,19 @@ sno_Number dot_prod_n(
 	return result;
 }
 
+sno_Number vec2_length(const sno_Number* v) {
+	sno_assert_ptr(v);
+	return sqrt(v[0] * v[0] + v[1] * v[1]);
+}
+sno_Number vec3_length(const sno_Number* v) {
+	sno_assert_ptr(v);
+	return sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
+sno_Number vec4_length(const sno_Number* v) {
+	sno_assert_ptr(v);
+	return sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
+}
+
 void vec3_cross(
 	sno_Number* result,
 	sno_Number* lhs,
@@ -103,9 +116,13 @@ void vec3_cross(
 	sno_assert_ptr(lhs);
 	sno_assert_ptr(rhs);
 	/* (u2.v3 - u3.v2, u3.v1 - u1.v3, u1.v2 - u2.v1) */
-	result[0] = lhs[1] * rhs[2] - lhs[2] * rhs[1];
-	result[1] = lhs[2] * rhs[0] - lhs[0] * rhs[2];
-	result[2] = lhs[0] * rhs[1] - lhs[1] * rhs[0];
+	//result[0] = lhs[1] * rhs[2] - lhs[2] * rhs[1];
+	//result[1] = lhs[2] * rhs[0] - lhs[0] * rhs[2];
+	//result[2] = lhs[0] * rhs[1] - lhs[1] * rhs[0];
+
+	result[0] = lhs[1] * rhs[2] - rhs[1] * lhs[2];
+	result[1] = lhs[2] * rhs[0] - rhs[2] * lhs[0];
+	result[2] = lhs[0] * rhs[1] - rhs[0] * lhs[1];
 }
 
 void matrix_mul(
@@ -137,19 +154,26 @@ void quat_mul_vec3(
 	sno_assert_ptr(result_vec3);
 	sno_assert_ptr(quat);
 	sno_assert_ptr(vec3);
-	sno_Number qv[3]; memcpy(qv, quat, sizeof(sno_Number) * 3);
+	sno_Number qv[3];
+	qv[0] = quat[0];
+	qv[1] = quat[1];
+	qv[2] = quat[2];
 	sno_Number qw = quat[3];
 
-	sno_Number a[3], b[3], c[3], qv_cross_vec3[3];
-	vecn_mul_s(a, qv, dot_prod_n(qv, vec3, 3) * 2, 3);
-	vecn_mul_s(b, vec3, qw * qw - dot_prod_n(qv, qv, 3), 3);
-	vec3_cross(qv_cross_vec3, qv, vec3);
-	vecn_mul_s(c, qv_cross_vec3, 2 * qw, 3);
+	sno_Number uv[3], uuv[3], a[3];
+	vec3_cross(uv, qv, vec3);
+	vec3_cross(uuv, qv, uv);
+	
+	vecn_mul_s(a, uv, qw, 3);
+	vecn_add(a, a, uuv, 3);
+	vecn_mul_s(a, a, 2, 3);
+	vecn_add(result_vec3, vec3, a, 3);
+	
+	/* Do the math.
+	vec<3, T, Q> const QuatVector(q.x, q.y, q.z);
+	vec<3, T, Q> const uv(glm::cross(QuatVector, v));
+	vec<3, T, Q> const uuv(glm::cross(QuatVector, uv));
 
-	vecn_add(result_vec3, a, b, 3);
-	vecn_add(result_vec3, result_vec3, c, 3);
-	/* Do the math
-	vprime = 2.0 * qv_dot_vec3 * qv
-		+ (qw * qw - qv_dot_qv) * vec3
-		+ 2.0 * qw * cross(qv, vec3); */
+	return v + ((uv * q.w) + uuv) * static_cast<T>(2);
+	*/
 }

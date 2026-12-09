@@ -136,6 +136,32 @@ static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
 MATH_FUNC(is_inf, isinf)
 MATH_FUNC(is_nan, isnan)
 
+
+
+static uint8_t lib_math_length(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	sno_Number r = 0;
+	ValueType t = state->stack_base[1].type;
+	if (t == VT_VEC2) {
+		r = vec2_length(linalg_components(state->stack_base[1].u.linalg));
+	} else if (t == VT_VEC3) {
+		r = vec3_length(linalg_components(state->stack_base[1].u.linalg));
+	} else if (t == VT_VEC4 || t == VT_QUAT) {
+		r = vec4_length(linalg_components(state->stack_base[1].u.linalg));
+	} else {
+		sno_throw_runtime_error(
+			state,
+			"Cannot take the length of %s",
+			get_value_type_noun_phrase(t)
+		);
+	}
+	set_number(state->stack_base[0], r);
+	set_retc(1);
+}
+
+
+
 static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	sno_check_argc_range(state, argc, 0, 2);
@@ -186,6 +212,8 @@ const sno_Library lib_math[] = {
 	sno_Fn(math, lerp),
 	sno_Fn(math, is_inf),
 	sno_Fn(math, is_nan),
+
+	sno_Fn(math, length),
 
 	sno_Fn(math, random),
 	sno_FnEnd(),

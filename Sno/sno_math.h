@@ -40,16 +40,20 @@ sno_Number dot_prod_n(
 	int n
 );
 
+sno_Number vec2_length(const sno_Number* v);
+sno_Number vec3_length(const sno_Number* v);
+sno_Number vec4_length(const sno_Number* v);
+
 void vec3_cross(
-	sno_Number* sno_restrict result,
-	sno_Number* sno_restrict lhs,
-	sno_Number* sno_restrict rhs
+	sno_Number* result,
+	sno_Number* lhs,
+	sno_Number* rhs
 );
 
 void matrix_mul(
-	sno_Number* sno_restrict result,
-	sno_Number* sno_restrict lhs,
-	sno_Number* sno_restrict rhs,
+	sno_Number* result,
+	sno_Number* lhs,
+	sno_Number* rhs,
 	size_t lhs_rows,
 	size_t lhs_columns,
 	size_t rhs_rows,
@@ -57,9 +61,9 @@ void matrix_mul(
 );
 
 void quat_mul_vec3(
-	sno_Number* sno_restrict result_vec3,
-	sno_Number* sno_restrict quat,
-	sno_Number* sno_restrict vec3
+	sno_Number* result_vec3,
+	sno_Number* quat,
+	sno_Number* vec3
 );
 
 #endif
