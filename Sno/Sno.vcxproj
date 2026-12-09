@@ -205,6 +205,7 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="assignments.txt" />
+    <Text Include="linalg.txt" />
     <Text Include="makething" />
     <Text Include="error_messages.txt" />
     <Text Include="formal_syntax.txt" />

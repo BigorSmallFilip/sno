@@ -94,6 +94,7 @@ extern const int8_t linalg_columns[];
 #define linalg_components(linalg) ((sno_Number*)((linalg) + 1))
 
 LinAlg* create_linalg(struct sno_State* state, ValueType type);
+void copy_linalg(struct sno_State* state, Value* linalg);
 
 DECLARE_GENERIC_DYN_ARRAY(Value, Value, value);
 

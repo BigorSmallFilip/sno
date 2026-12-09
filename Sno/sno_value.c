@@ -400,6 +400,18 @@ LinAlg* create_linalg(sno_State* state, ValueType type) {
 	return linalg;
 }
 
+void copy_linalg(sno_State* state, Value* linalg) {
+	sno_assert_ptr(state);
+	sno_assert(value_type_is_linalg(linalg->type));
+	LinAlg* original = linalg->u.linalg;
+	linalg->u.linalg = create_linalg(state, linalg->type);
+	memcpy(
+		linalg_components(linalg->u.linalg),
+		linalg_components(original),
+		linalg_length[linalg->type - VT_VEC2] * sizeof(sno_Number)
+	);
+}
+
 
 
 Array* create_array(sno_State* state) {

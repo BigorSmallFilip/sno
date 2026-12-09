@@ -109,6 +109,9 @@
     <Text Include="test_text.txt">
       <Filter>Source Files</Filter>
     </Text>
+    <Text Include="linalg.txt">
+      <Filter>Source Files</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <None Include="test.sno">

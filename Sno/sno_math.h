@@ -9,8 +9,32 @@ sno_Number lerp(sno_Number a, sno_Number b, sno_Number t);
 uint32_t random_u32(sno_State* state);
 sno_Number random_number(sno_State* state);
 
-void dot_prod_n(
+void vecn_add(
 	sno_Number* sno_restrict result,
+	sno_Number* sno_restrict lhs,
+	sno_Number* sno_restrict rhs,
+	int n
+);
+void vecn_mul(
+	sno_Number* sno_restrict result,
+	sno_Number* sno_restrict lhs,
+	sno_Number* sno_restrict rhs,
+	int n
+);
+void vecn_add_s(
+	sno_Number* sno_restrict result,
+	sno_Number* sno_restrict lhs,
+	sno_Number rhs,
+	int n
+);
+void vecn_mul_s(
+	sno_Number* result,
+	sno_Number* lhs,
+	sno_Number rhs,
+	int n
+);
+
+sno_Number dot_prod_n(
 	sno_Number* lhs,
 	sno_Number* rhs,
 	int n
@@ -18,14 +42,14 @@ void dot_prod_n(
 
 void vec3_cross(
 	sno_Number* sno_restrict result,
-	sno_Number* lhs,
-	sno_Number* rhs
+	sno_Number* sno_restrict lhs,
+	sno_Number* sno_restrict rhs
 );
 
 void matrix_mul(
 	sno_Number* sno_restrict result,
-	sno_Number* lhs,
-	sno_Number* rhs,
+	sno_Number* sno_restrict lhs,
+	sno_Number* sno_restrict rhs,
 	size_t lhs_rows,
 	size_t lhs_columns,
 	size_t rhs_rows,
@@ -34,8 +58,8 @@ void matrix_mul(
 
 void quat_mul_vec3(
 	sno_Number* sno_restrict result_vec3,
-	sno_Number* quat,
-	sno_Number* vec3
+	sno_Number* sno_restrict quat,
+	sno_Number* sno_restrict vec3
 );
 
 #endif

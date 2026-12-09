@@ -772,7 +772,23 @@ static inline void linalg_binop_linalg(
 		if (lt <= VT_VEC4) {
 			goto component_wise;
 		}
-		if (lt >= VT_MAT2 && lt <= VT_MAT4) {
+		if (lt == VT_QUAT) {
+			if (rt == VT_VEC3) {
+				sno_Number result[3];
+				quat_mul_vec3(
+					result,
+					linalg_components(lhs->u.linalg),
+					linalg_components(rhs->u.linalg)
+				);
+				lhs->type = VT_VEC3;
+				lhs->u.linalg = rhs->u.linalg;
+				memcpy(
+					linalg_components(lhs->u.linalg),
+					result,
+					3 * sizeof(sno_Number)
+				);
+			}
+		} else if (lt >= VT_MAT2 && lt <= VT_MAT4) {
 			if (rt != VT_QUAT) {
 				sno_Number result[16];
 				size_t mat_size = lt - VT_MAT2 + 2;
@@ -791,6 +807,7 @@ static inline void linalg_binop_linalg(
 					llength * sizeof(sno_Number)
 				);
 			} else {
+				// Matrix quaternion mul
 				sno_not_implemented;
 			}
 		}
@@ -1171,7 +1188,10 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_GET_LOCAL)
-		* state->stack_top = locals[READ_U8()];
+		*state->stack_top = locals[READ_U8()];
+		if (value_type_is_linalg(state->stack_top->type)) {
+			copy_linalg(state, state->stack_top);
+		}
 		state->stack_top++;
 		VM_DISPATCH();
 	VM_CASE(OP_SET_LOCAL)
@@ -1189,6 +1209,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				(unsigned int)string_const->length,
 				istring_chars(string_const)
 			);
+		}
+		if (value_type_is_linalg(state->stack_top->type)) {
+			copy_linalg(state, state->stack_top);
 		}
 		state->stack_top++;
 		VM_DISPATCH();
@@ -1211,6 +1234,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	VM_CASE(OP_GET_FIELD) {
 		READ_STRING_CONST;
 		state->stack_top[-1] = get_field(state, pc, string_const);
+		if (value_type_is_linalg(state->stack_top[-1].type)) {
+			copy_linalg(state, &state->stack_top[-1]);
+		}
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_SET_FIELD) {
@@ -1223,6 +1249,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		Value* key = &state->stack_top[-1];
 		state->stack_top--;
 		state->stack_top[-1] = get_index(state, pc, container, key);
+		if (value_type_is_linalg(state->stack_top[-1].type)) {
+			copy_linalg(state, &state->stack_top[-1]);
+		}
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_SET_INDEX) {
@@ -1254,6 +1283,12 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		state->stack_top[-1] = get_field(state, pc, string_const);
 		state->stack_top++;
 		state->stack_top[-1] = self;
+		if (sno_unlikely(value_type_is_linalg(state->stack_top[-2].type))) {
+			copy_linalg(state, &state->stack_top[-2]);
+		}
+		if (sno_unlikely(value_type_is_linalg(state->stack_top[-1].type))) {
+			copy_linalg(state, &state->stack_top[-1]);
+		}
 		VM_DISPATCH();
 	}
 
@@ -1263,11 +1298,20 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	VM_CASE(OP_COPY_1)
 		state->stack_top++;
 		state->stack_top[-1] = state->stack_top[-2];
+		if (value_type_is_linalg(state->stack_top[-1].type)) {
+			copy_linalg(state, &state->stack_top[-1]);
+		}
 		VM_DISPATCH();
 	VM_CASE(OP_COPY_2)
 		state->stack_top += 2;
 		state->stack_top[-1] = state->stack_top[-3];
 		state->stack_top[-2] = state->stack_top[-4];
+		if (value_type_is_linalg(state->stack_top[-2].type)) {
+			copy_linalg(state, &state->stack_top[-2]);
+		}
+		if (value_type_is_linalg(state->stack_top[-1].type)) {
+			copy_linalg(state, &state->stack_top[-1]);
+		}
 		VM_DISPATCH();
 	VM_CASE(OP_TO_BOOL)
 		state->stack_top[-1].u.number = value_to_bool(

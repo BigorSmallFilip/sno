@@ -748,10 +748,12 @@ sno_API void sno_run_file(
 		create_istring(state, path, path_length),
 		source_code
 	);
-	sno_reserve_stack(state, 2);
-	set_bytecode(state->stack_base[0], bytecode);
-	set_none(state->stack_base[1]);
-	sno_call(state, 0, 0);
+	if (bytecode) {
+		sno_reserve_stack(state, 2);
+		set_bytecode(state->stack_base[0], bytecode);
+		set_none(state->stack_base[1]);
+		sno_call(state, 0, 0);
+	}
 }
 
 
