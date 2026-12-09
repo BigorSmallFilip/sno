@@ -64,7 +64,7 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 3,  0, "JMP_BACK" },
 	{ 0, 3,  1, "START_NUMERIC_FOR_LOOP" },
 	{ 0, 3,  0, "END_NUMERIC_FOR_LOOP" },
-	{ 0, 3,  2, "START_CONTAINER_FOR_LOOP" },
+	{ 1, 3,  2, "START_CONTAINER_FOR_LOOP" },
 	{ 0, 3, -2, "END_CONTAINER_FOR_LOOP" },
 	{ 1, 2, -1, "CALL" },
 	{ 0, 2,  0, "RETURN" },
@@ -936,6 +936,25 @@ static Value get_index(
 		if (!table_get_key(state, table, *key, &out)) {
 			set_none(out);
 		}
+	} else if (container->type >= VT_VEC2 && container->type <= VT_QUAT) {
+		size_t index = valid_int_index(state, pc,
+			linalg_length[container->type - VT_VEC2],
+			key
+		);
+		set_number(out, linalg_components(container->u.linalg)[index]);
+	} else if (container->type >= VT_MAT2 && container->type <= VT_MAT4) {
+		size_t index = valid_int_index(state, pc,
+			linalg_columns[container->type - VT_VEC2],
+			key
+		);
+		out.type = container->type - VT_MAT2 + VT_VEC2;
+		out.u.linalg = create_linalg(state, out.type);
+		size_t mat_size = container->type - VT_MAT2 + 2;
+		memcpy(
+			linalg_components(out.u.linalg),
+			&linalg_components(container->u.linalg)[index * mat_size],
+			mat_size * sizeof(sno_Number)
+		);
 	} else {
 		vm_throw(
 			state, pc,
@@ -1248,10 +1267,14 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	}
 	VM_CASE(OP_GET_INDEX) {
 		Value* container = &state->stack_top[-2];
+		sno_Bool container_is_mat =
+			container->type >= VT_MAT2 && container->type <= VT_MAT4;
 		Value* key = &state->stack_top[-1];
 		state->stack_top--;
 		state->stack_top[-1] = get_index(state, pc, container, key);
-		if (value_type_is_linalg(state->stack_top[-1].type)) {
+		if (value_type_is_linalg(state->stack_top[-1].type) &&
+			!container_is_mat
+		) {
 			copy_linalg(state, &state->stack_top[-1]);
 		}
 		VM_DISPATCH();
@@ -1565,6 +1588,22 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 			state->stack_top[-1].type = first->key_type;
 			state->stack_top[-1].u.i = first->key_union.i;
 			index->u.ptr = first;
+		} else if (value_type_is_linalg(container->type)) {
+			LinAlg* linalg = container->u.linalg;
+			index->u.i = 0;
+			// Push the key and value for the STORE_LOCAL instructions after this
+			state->stack_top += 2;
+			set_number(
+				state->stack_top[-2],
+				linalg_components(linalg)[index->u.i]
+			);
+			set_number(state->stack_top[-1], (sno_Number)index->u.i);
+		} else {
+			pc -= 3;
+			vm_throw(state, pc,
+				"Cannot loop over %s",
+				get_value_type_noun_phrase(container->type)
+			);
 		}
 		VM_DISPATCH();
 	}
@@ -1605,6 +1644,24 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 			state->stack_top[-1].type = entry->key_type;
 			state->stack_top[-1].u.i = entry->key_union.i;
 			index->u.ptr = entry;
+		} else if (value_type_is_linalg(container->type)) {
+			LinAlg* linalg = container->u.linalg;
+			index->u.i++;
+			if (index->u.i < (uint64_t)linalg_length[container->type - VT_VEC2]) {
+				// Push the key and value for the STORE_LOCAL instructions after this
+				state->stack_top += 2;
+				set_number(
+					state->stack_top[-2],
+					linalg_components(linalg)[index->u.i]
+				);
+				set_number(state->stack_top[-1], (sno_Number)index->u.i);
+			} else {
+				// Exit out of the loop
+				state->stack_top -= 2; // Remove loop frame
+				goto end;
+			}
+		} else {
+			sno_unreachable;
 		}
 		pc -= (uint16_t)jump;
 	end:

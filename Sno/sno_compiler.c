@@ -1,6 +1,6 @@
 #include "sno_compiler.h"
 
-//#define DEBUG_PRINT_PARSER
+#define DEBUG_PRINT_PARSER
 
 DEFINE_GENERIC_DYN_ARRAY(SourceCodePos, SourceCodePos, pos);
 DEFINE_GENERIC_DYN_ARRAY(PC, PC, pc);
@@ -1206,6 +1206,7 @@ static void while_statement(Tokenizer* ts) {
 
 static void for_statement(Tokenizer* ts) {
 	sno_Bool is_numeric_for_loop = sno_TRUE;
+	SourceCodePos for_pos = ts->token.pos;
 	read_next_token(ts);
 	expect_token(ts, TK_IDENTIFIER, "Expected for loop variable");
 	Token iter1 = ts->token;
@@ -1267,7 +1268,7 @@ static void for_statement(Tokenizer* ts) {
 	shift_sp(ts->cs, is_numeric_for_loop ? 1 : 3);
 	PC start = emit_2(
 		ts,
-		NO_POS,
+		is_numeric_for_loop ? NO_POS : for_pos,
 		is_numeric_for_loop ?
 			OP_START_NUMERIC_FOR_LOOP :
 			OP_START_CONTAINER_FOR_LOOP,

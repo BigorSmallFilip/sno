@@ -112,6 +112,9 @@
     <Text Include="linalg.txt">
       <Filter>Source Files</Filter>
     </Text>
+    <Text Include="todofeatures.txt">
+      <Filter>Source Files</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <None Include="test.sno">

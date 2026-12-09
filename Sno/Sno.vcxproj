@@ -211,6 +211,7 @@
     <Text Include="formal_syntax.txt" />
     <Text Include="sno_one.c" />
     <Text Include="test_text.txt" />
+    <Text Include="todofeatures.txt" />
   </ItemGroup>
   <ItemGroup>
     <None Include="mathtest.sno" />
