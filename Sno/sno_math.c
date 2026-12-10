@@ -87,6 +87,7 @@ sno_Number dot_prod_n(
 ) {
 	sno_assert_ptr(lhs);
 	sno_assert_ptr(rhs);
+	sno_assert(n >= 2 && n <= 4);
 	sno_Number result = 0;
 	for (int i = 0; i < n; i++) {
 		result += lhs[i] * rhs[i];
