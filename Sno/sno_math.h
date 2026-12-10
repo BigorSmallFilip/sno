@@ -62,6 +62,13 @@ void matrix_mul(
 	size_t rhs_columns
 );
 
+void mat2_determinant(sno_Number* result, sno_Number* input);
+void mat3_determinant(sno_Number* result, sno_Number* input);
+void mat4_determinant(sno_Number* result, sno_Number* input);
+void mat2_inverse(sno_Number* result, sno_Number* input);
+void mat3_inverse(sno_Number* result, sno_Number* input);
+void mat4_inverse(sno_Number* result, sno_Number* input);
+
 void quat_mul_vec3(
 	sno_Number* result_vec3,
 	sno_Number* quat,

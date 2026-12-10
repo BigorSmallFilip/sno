@@ -158,6 +158,21 @@ void matrix_mul(
 	}
 }
 
+void mat2_determinant(sno_Number* result, sno_Number* input) {
+	sno_assert_ptr(result);
+	sno_assert_ptr(input);
+
+}
+
+void matrix_inverse(
+	sno_Number* result,
+	sno_Number* input,
+	int rows,
+	int columns
+) {
+
+}
+
 void quat_mul_vec3(
 	sno_Number* result_vec3,
 	sno_Number* quat,
