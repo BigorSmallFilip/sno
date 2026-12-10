@@ -108,6 +108,17 @@ sno_Number vec4_length(const sno_Number* v) {
 	return sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
 }
 
+sno_Number vecn_distance(const sno_Number* a, const sno_Number* b, int n) {
+	sno_assert_ptr(a);
+	sno_assert_ptr(b);
+	sno_Number total = 0;
+	for (int i = 0; i < n; i++) {
+		sno_Number delta = b[i] - a[i];
+		total += delta * delta;
+	}
+	return sqrt(total);
+}
+
 void vec3_cross(
 	sno_Number* result,
 	sno_Number* lhs,

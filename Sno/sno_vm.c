@@ -327,6 +327,16 @@ static sno_no_return void vm_throw(
 
 
 
+
+
+
+
+
+
+
+
+
+
 static LinAlg* new_linalg(
 	sno_State* state,
 	const uint8_t* pc,
@@ -339,39 +349,61 @@ static LinAlg* new_linalg(
 	sno_Number* components = linalg_components(linalg);
 	const size_t size = linalg_length[type - VT_VEC2];
 	memset(components, 0, size * sizeof(sno_Number));
-	if (ctor_argc == 1 && ctor_values[0].type == VT_NUMBER) {
-		// Single number constructor
-		sno_Number n = ctor_values[0].u.number;
-		switch (type) {
-		case VT_VEC2:
-		case VT_VEC3:
-		case VT_VEC4: {
-			for (size_t i = 0; i < size; i++) {
-				components[i] = n;
+	if (ctor_argc == 1) {
+		Value v = ctor_values[0];
+		if (v.type == VT_NUMBER) {
+			// Single number constructor
+			sno_Number n = v.u.number;
+			switch (type) {
+			case VT_VEC2:
+			case VT_VEC3:
+			case VT_VEC4: {
+				for (size_t i = 0; i < size; i++) {
+					components[i] = n;
+				}
+			} break;
+			case VT_QUAT: {
+				components[3] = n;
+			} break;
+			case VT_MAT2: {
+				components[0] = n;
+				components[3] = n;
+			} break;
+			case VT_MAT3: {
+				components[0] = n;
+				components[4] = n;
+				components[8] = n;
+			} break;
+			case VT_MAT4: {
+				components[0] = n;
+				components[5] = n;
+				components[10] = n;
+				components[15] = n;
+			} break;
+			default: sno_unreachable;
 			}
-		} break;
-		case VT_QUAT: {
-			components[3] = n;
-		} break;
-		case VT_MAT2: {
-			components[0] = n;
-			components[3] = n;
-		} break;
-		case VT_MAT3: {
-			components[0] = n;
-			components[4] = n;
-			components[8] = n;
-		} break;
-		case VT_MAT4: {
-			components[0] = n;
-			components[5] = n;
-			components[10] = n;
-			components[15] = n;
-		} break;
-		default: sno_unreachable;
+			return linalg;
+		} else if (type == VT_VEC2 || type == VT_VEC3) {
+			if (v.type >= VT_VEC2 && v.type <= VT_QUAT) {
+				const int8_t arg_size = linalg_length[v.type - VT_VEC2];
+				memcpy(
+					linalg_components(linalg),
+					linalg_components(v.u.linalg),
+					arg_size * sizeof(sno_Number)
+				);
+			}
+		} else if (type == VT_MAT2 || type == VT_MAT3) {
+			if (v.type >= VT_VEC2 && v.type <= VT_QUAT) {
+				const int8_t arg_size = linalg_length[v.type - VT_VEC2];
+				memcpy(
+					linalg_components(linalg),
+					linalg_components(v.u.linalg),
+					arg_size * sizeof(sno_Number)
+				);
+			}
 		}
-		return linalg;
 	}
+	
 	size_t c = 0; // Current component index
 	for (size_t i = 0; i < ctor_argc; i++) {
 		const Value* value = &ctor_values[i];
@@ -384,13 +416,8 @@ static LinAlg* new_linalg(
 		case VT_VEC2:
 		case VT_VEC3:
 		case VT_VEC4:
-		case VT_QUAT:
-		case VT_MAT2:
-		case VT_MAT3:
-		case VT_MAT4: {
-			const int8_t arg_size = linalg_length[
-				value->type - VT_VEC2
-			];
+		case VT_QUAT: {
+			const int8_t arg_size = linalg_length[value->type - VT_VEC2];
 			sno_assert(arg_size >= 2 && arg_size <= 16);
 			if (c + arg_size > size) { goto too_many; }
 			memcpy(

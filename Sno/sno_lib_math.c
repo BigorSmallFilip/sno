@@ -160,6 +160,34 @@ static uint8_t lib_math_length(sno_State* state, uint8_t argc) {
 	set_retc(1);
 }
 
+static uint8_t lib_math_distance(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 2);
+	ValueType lhst = state->stack_base[1].type;
+	ValueType rhst = state->stack_base[2].type;
+	if (lhst != rhst) {
+		sno_throw_runtime_error(
+			state,
+			"Cannot take the distance of two different types. (%s and %s)",
+			get_value_type_name(lhst),
+			get_value_type_name(rhst)
+		);
+	}
+	if (!(lhst >= VT_VEC2 && lhst <= VT_VEC4)) {
+		sno_throw_runtime_error(
+			state,
+			"Cannot take the distance of %s",
+			get_value_type_noun_phrase(lhst)
+		);
+	}
+	sno_Number* lhs = linalg_components(state->stack_base[1].u.linalg);
+	sno_Number* rhs = linalg_components(state->stack_base[2].u.linalg);
+	int count = lhst - VT_VEC2 + 2;
+	sno_Number r = vecn_distance(lhs, rhs, count);
+	set_number(state->stack_base[0], r);
+	set_retc(1);
+}
+
 static uint8_t lib_math_dot(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	sno_check_argc(state, argc, 2);
@@ -270,6 +298,7 @@ const sno_Library lib_math[] = {
 	sno_Fn(math, is_nan),
 
 	sno_Fn(math, length),
+	sno_Fn(math, distance),
 	sno_Fn(math, dot),
 	sno_Fn(math, cross),
 

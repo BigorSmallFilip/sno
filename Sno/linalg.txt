@@ -36,8 +36,8 @@ mat4    mat4    -       -       -       -       -       -       mat4
 *       number  vec2    vec3    vec4    quat    mat2    mat3    mat4
 number  number  vec2    vec3    vec4    quat    mat2    mat3    mat4
 vec2    vec2    vec2    -       -       -       vec2    -       -   
-vec3    vec3    -       vec3    -       vec3    -       vec3    -   
-vec4    vec4    -       -       vec4    vec4    -       vec4    vec4
+vec3    vec3    -       vec3    -       vec3    -       vec3    vec3
+vec4    vec4    -       -       vec4    vec4    -       -       vec4
 quat    quat    -       -       -       quat    -       -       -   
 mat2    mat2    -       -       -       -       mat2    -       -   
 mat3    mat3    -       -       -       -       -       mat3    -   

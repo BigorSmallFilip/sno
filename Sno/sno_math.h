@@ -44,6 +44,8 @@ sno_Number vec2_length(const sno_Number* v);
 sno_Number vec3_length(const sno_Number* v);
 sno_Number vec4_length(const sno_Number* v);
 
+sno_Number vecn_distance(const sno_Number* a, const sno_Number* b, int n);
+
 void vec3_cross(
 	sno_Number* result,
 	sno_Number* lhs,
