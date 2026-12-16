@@ -1,2 +1,2 @@
 
-var p = vec3(vec4(1))
+print("Hello, world!")

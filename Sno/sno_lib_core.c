@@ -45,7 +45,7 @@ static uint8_t lib_core_to_number(sno_State* state, uint8_t argc) {
 	check_arg_type(state, 1, VT_STRING);
 	sno_Number base = 10;
 	if (argc == 2) {
-		base = sno_check_number(state, 2);
+		base = sno_get_number_arg(state, 2);
 	}
 	IString* input = state->stack_base[1].u.string;
 	sno_Number n = istring_to_number(input, base);

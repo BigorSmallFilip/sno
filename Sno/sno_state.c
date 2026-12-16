@@ -87,17 +87,20 @@ void ensure_stack_capacity(sno_State* state, uint32_t free_slots) {
 	}
 }
 
-sno_API uint32_t sno_stack_top_idx(const sno_State* state) {
+sno_API void sno_reserve_slots(sno_State* state, unsigned int slots) {
 	sno_assert_ptr(state);
-	sno_assert(state->stack_top >= state->stack_base);
-	sno_assert(state->stack_top - state->stack_base < sno_MAX_STACK);
-	return (uint32_t)(state->stack_top - state->stack_base);
-}
-
-sno_API void sno_reserve_stack(sno_State* state, uint32_t slots) {
-	sno_assert_ptr(state);
-	uint32_t stack_top_idx = (uint32_t)(state->stack_top - state->stack);
-	uint32_t capacity_needed = stack_top_idx + slots;
+	unsigned int current_reserved_slots =
+		(unsigned int)(state->stack_top - state->stack_base);
+	if (slots == current_reserved_slots) {
+		return;
+	}
+	if (slots < current_reserved_slots) { // Shrink
+		state->stack_top = state->stack_base + slots;
+		return;
+	}
+	// Stack top needs to increase
+	unsigned int capacity_needed =
+		(unsigned int)(state->stack_base - state->stack) + slots;
 	if (capacity_needed >= sno_MAX_STACK) {
 		sno_throw_runtime_error(
 			state,
@@ -109,7 +112,7 @@ sno_API void sno_reserve_stack(sno_State* state, uint32_t slots) {
 	if (capacity_needed > state->stack_capacity) {
 		resize_stack(state, (uint32_t)pow2_ge((uint32_t)capacity_needed));
 	}
-	state->stack_top += slots;
+	state->stack_top = state->stack_base + slots;
 	sno_assert(state->stack_top - state->stack <= state->stack_capacity);
 }
 
@@ -353,6 +356,24 @@ sno_API sno_Bool sno_load_string_from_file(sno_State* state, unsigned int slot) 
 	}
 }
 
+sno_API sno_Bool sno_check_string(
+	sno_State* state,
+	unsigned int slot,
+	const char* const string,
+	size_t length
+) {
+	sno_assert_ptr(state);
+	assert_valid_slot(slot);
+	sno_assert_ptr(string);
+	Value v = state->stack_base[slot];
+	sno_assert(v.type == VT_STRING);
+	IString* vstr = v.u.string;
+	if (vstr->length != length) {
+		return sno_FALSE;
+	}
+	return memcmp(string, istring_chars(vstr), length) == 0;
+}
+
 
 
 sno_API size_t sno_array_count(sno_State* state, unsigned int array_slot) {
@@ -491,7 +512,7 @@ sno_API void sno_check_argc_range(
 	}
 }
 
-sno_API sno_Number sno_check_number(sno_State* state, uint32_t idx) {
+sno_API sno_Number sno_get_number_arg(sno_State* state, uint32_t idx) {
 	sno_assert_ptr(state);
 	sno_assert(idx < state->stack_top - state->stack_base);
 	check_arg_type(state, idx, VT_NUMBER);
@@ -751,7 +772,7 @@ sno_API void sno_run_file(
 	if (!bytecode) {
 		sno_print_error_message(state);
 	} else {
-		sno_reserve_stack(state, 2);
+		sno_reserve_slots(state, 2);
 		set_bytecode(state->stack_base[0], bytecode);
 		set_none(state->stack_base[1]);
 		sno_call(state, 0, 0);
@@ -974,7 +995,7 @@ sno_API void sno_load_library_into_table(sno_State* state, const sno_Library* li
 	sno_assert_ptr(state);
 	sno_assert_ptr(library);
 	Table* table = load_library_into_table(state, library);
-	sno_reserve_stack(state, 1);
+	sno_reserve_slots(state, 1);
 	state->stack_top[-1].type = VT_TABLE;
 	state->stack_top[-1].u.table = table;
 }

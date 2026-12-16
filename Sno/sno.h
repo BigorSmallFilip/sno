@@ -233,8 +233,7 @@ typedef struct sno_State sno_State;
 sno_API sno_State* sno_create_state(void);
 sno_API void sno_free_state(sno_State* state);
 
-sno_API uint32_t sno_stack_top_idx(const sno_State* state);
-sno_API void sno_reserve_stack(sno_State* state, uint32_t slots);
+sno_API void sno_reserve_slots(sno_State* state, unsigned int slots);
 
 sno_API void sno_copy(sno_State* state, uint32_t idx_from, uint32_t idx_to);
 
@@ -268,6 +267,12 @@ sno_API void sno_create_string(
 sno_API sno_Bool sno_load_string_from_file(
 	sno_State* state,
 	unsigned int slot
+);
+sno_API sno_Bool sno_check_string(
+	sno_State* state,
+	unsigned int slot,
+	const char* const string,
+	size_t length
 );
 
 sno_API size_t sno_array_count(sno_State* state, unsigned int array_slot);
@@ -310,7 +315,7 @@ sno_API void sno_check_argc_range(
 	uint8_t min_expected,
 	uint8_t max_expected
 );
-sno_API sno_Number sno_check_number(sno_State* state, uint32_t idx);
+sno_API sno_Number sno_get_number_arg(sno_State* state, uint32_t idx);
 
 sno_API sno_no_return void sno_throw_runtime_error(
 	sno_State* state,
