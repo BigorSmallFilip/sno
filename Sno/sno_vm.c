@@ -8,6 +8,11 @@
 
 
 
+// "Stack pointer"
+#define sp (state->stack_top)
+
+
+
 const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 1,  1, "NONE" },
 	{ 0, 1,  1, "FALSE" },
@@ -83,14 +88,8 @@ const char* const binop_fancy_names[] = {
 	"bitwise and",
 	"bitwise or",
 	"bitwise xor",
-	"bitwise shift left",
-	"bitwise shift right",
-	"less than",
-	"greater than",
-	"less than or equal",
-	"greater than or equal",
-	"equal",
-	"not equal",
+	"bit-shift left",
+	"bit-shift right",
 };
 
 const char* const unop_names[] = {
@@ -315,16 +314,6 @@ static sno_no_return void vm_throw(
 	state_throw(state, EXCEPTION_RUNTIME_ERROR, msg, length);
 }
 
-#define OP_ARITH(binop_eq, name)										     \
-	state->stack_top--;												         \
-	if (state->stack_top[0].type == VT_NUMBER &&					         \
-		state->stack_top[-1].type == VT_NUMBER						         \
-		) {															         \
-		state->stack_top[-1].u.number binop_eq state->stack_top[0].u.number; \
-	} else {														         \
-		binop(state, pc, BINOP_##name);								      	 \
-	}
-
 
 
 
@@ -510,7 +499,7 @@ static Value get_field(
 	sno_assert_ptr(state);
 	sno_assert_ptr(pc);
 	sno_assert_ptr(name);
-	Value* container = &state->stack_top[-1];
+	Value* container = &sp[-1];
 	Value out;
 	Value key;
 	key.type = VT_STRING;
@@ -606,8 +595,8 @@ static void set_field(
 	sno_assert_ptr(state);
 	sno_assert_ptr(pc);
 	sno_assert_ptr(name);
-	Value* container = &state->stack_top[-2];
-	Value* value = &state->stack_top[-1];
+	Value* container = &sp[-2];
+	Value* value = &sp[-1];
 	Value key;
 	key.type = VT_STRING;
 	key.u.string = name;
@@ -787,6 +776,26 @@ static inline void linalg_binop_number(
 	}
 }
 
+static sno_no_return void invalid_arith_types(
+	sno_State* state,
+	const uint8_t* pc,
+	BinOp op,
+	ValueType lhst,
+	ValueType rhst
+) {
+	sno_assert_msg(
+		op >= BINOP_ADD && op <= BINOP_SHR,
+		"Only use this on arith binops"
+	);
+	vm_throw(
+		state, pc,
+		"Attempted to %s %s and %s",
+		binop_fancy_names[op],
+		get_value_type_noun_phrase(lhst),
+		get_value_type_noun_phrase(rhst)
+	);
+}
+
 static inline void linalg_binop_linalg(
 	sno_State* state,
 	const uint8_t* pc,
@@ -872,8 +881,8 @@ static inline void binop(
 	const uint8_t* pc,
 	BinOp op
 ) {
-	Value* lhs = &state->stack_top[-1];
-	Value* rhs = &state->stack_top[0];
+	Value* lhs = &sp[-1];
+	Value* rhs = &sp[0];
 	sno_assert(op >= 0 && op <= BINOP_LOR);
 	ValueType type_l = lhs->type;
 	ValueType type_r = rhs->type;
@@ -930,6 +939,61 @@ invalid_types:
 		get_value_type_noun_phrase(lhs->type),
 		get_value_type_noun_phrase(rhs->type)
 	);
+}
+
+
+
+// No validation check for the rhs number in an arithmetic op
+// Integer division cannot have rhs = 0
+// Bitshift cannot shift more than 31 bits
+#define NORHSC(rhs)
+
+#define ARITH_ADD(lhs, rhs) ((lhs) + (rhs))
+#define ARITH_SUB(lhs, rhs) ((lhs) - (rhs))
+#define ARITH_DIV(lhs, rhs) ((lhs) / (rhs))
+#define ARITH_IDIV(lhs, rhs) sno_idiv((lhs), (rhs))
+#define ARITH_MOD(lhs, rhs) sno_mod((lhs), (rhs))
+#define ARITH_POW(lhs, rhs) sno_pow((lhs), (rhs))
+#define ARITH_BAND(lhs, rhs) ((sno_Number)(((sno_NumberInt)(lhs)) & ((sno_NumberInt)(rhs))))
+#define ARITH_BOR(lhs, rhs) ((sno_Number)(((sno_NumberInt)(lhs)) | ((sno_NumberInt)(rhs))))
+#define ARITH_BXOR(lhs, rhs) ((sno_Number)(((sno_NumberInt)(lhs)) ^ ((sno_NumberInt)(rhs))))
+#define ARITH_SHL(lhs, rhs) ((sno_Number)(((sno_NumberInt)(lhs)) << ((sno_NumberInt)(rhs))))
+#define ARITH_SHR(lhs, rhs) ((sno_Number)(((sno_NumberInt)(lhs)) >> ((sno_NumberInt)(rhs))))
+
+#define NORMAL_ARITH(func, name, rhs_check) {						  \
+	sp--;															  \
+	ValueType lhst = sp[-1].type;									  \
+	ValueType rhst = sp[0].type;									  \
+	if (lhst == rhst) {												  \
+		if (lhst == VT_NUMBER) {									  \
+            rhs_check(sp[0].u.number);								  \
+			sp[-1].u.number = func(sp[-1].u.number, sp[0].u.number);  \
+		} else if (value_type_is_linalg(lhst)) {					  \
+			sno_Number* lhs = linalg_components(sp[-1].u.linalg);	  \
+			sno_Number* rhs = linalg_components(sp[0].u.linalg);	  \
+			for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) { \
+				rhs_check(rhs[i]);									  \
+				lhs[i] = func(lhs[i], rhs[i]);						  \
+			}														  \
+		} else {													  \
+            invalid_arith_types(state, pc, BINOP_##name, lhst, rhst); \
+	    }															  \
+	} else if (rhst == VT_NUMBER && value_type_is_linalg(lhst)) {	  \
+		sno_Number* lhs = linalg_components(sp[-1].u.linalg);		  \
+		for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) {	  \
+			rhs_check(sp[0].u.number);								  \
+			lhs[i] = func(lhs[i], sp[0].u.number);					  \
+		}															  \
+	} else if (lhst == VT_NUMBER && value_type_is_linalg(rhst)) {	  \
+		sno_Number* result = linalg_components(sp[0].u.linalg);		  \
+		for (int i = 0; i < linalg_length[rhst - VT_VEC2]; i++) {	  \
+			rhs_check(result[i]);								      \
+			result[i] = func(sp[-1].u.number, result[i]);			  \
+		}															  \
+		sp[-1] = sp[0];												  \
+	} else {														  \
+		invalid_arith_types(state, pc, BINOP_##name, lhst, rhst);	  \
+	}																  \
 }
 
 
@@ -1077,7 +1141,7 @@ static void set_index(
         "pc=% 5u % 22s > sp=%u\n", \
         (unsigned int)(pc - bytecode->instructions - 1), \
         opcode_info[op].name, \
-        (unsigned int)(state->stack_top - state->stack) \
+        (unsigned int)(sp - state->stack) \
 	); \
     printf(sno_ANSI_NORMAL)
 #else
@@ -1100,10 +1164,10 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	sno_assert(argc <= MAX_EXPR_PER_STMT);
 	sno_assert_msg(
-		state->stack_top - state->stack >= argc + 2,
+		sp - state->stack >= argc + 2,
 		"Too many arguments underflowing the stack"
 	);
-	Value* base = state->stack_top - (argc + 2) + 1;
+	Value* base = sp - (argc + 2) + 1;
 	sno_assert(state->stack_base == base);
 	sno_assert_msg(
 		state->stack_base[-1].type == VT_BYTECODE,
@@ -1113,52 +1177,52 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	const uint8_t* pc = bytecode->instructions;
 	OpCode op = (OpCode)*pc;
 	ensure_stack_capacity(state, bytecode->stack_capacity_needed);
-	state->stack_top = state->stack_base + bytecode->num_local_slots;
+	sp = state->stack_base + bytecode->num_local_slots;
 	Value* locals = state->stack_base;
 
 	VM_LOOP {
 	VM_CASE(OP_NONE)
-		state->stack_top->type = VT_NONE;
-		state->stack_top++;
+		sp->type = VT_NONE;
+		sp++;
 		VM_DISPATCH();
 	VM_CASE(OP_FALSE)
-		state->stack_top->type = VT_BOOL;
-		state->stack_top->u.number = NUMBER_FALSE;
-		state->stack_top++;
+		sp->type = VT_BOOL;
+		sp->u.number = NUMBER_FALSE;
+		sp++;
 		VM_DISPATCH();
 	VM_CASE(OP_TRUE)
-		state->stack_top->type = VT_BOOL;
-		state->stack_top->u.number = NUMBER_TRUE;
-		state->stack_top++;
+		sp->type = VT_BOOL;
+		sp->u.number = NUMBER_TRUE;
+		sp++;
 		VM_DISPATCH();
 	VM_CASE(OP_NUMBER_I8)
-		state->stack_top->type = VT_NUMBER;
-		state->stack_top->u.number = (sno_Number)(int8_t)(READ_U8());
-		state->stack_top++;
+		sp->type = VT_NUMBER;
+		sp->u.number = (sno_Number)(int8_t)(READ_U8());
+		sp++;
 		VM_DISPATCH();
 	VM_CASE(OP_NUMBER) {
 		READ_NUMBER_CONST;
-		state->stack_top->type = VT_NUMBER;
-		state->stack_top->u.number = number_const;
-		state->stack_top++;
+		sp->type = VT_NUMBER;
+		sp->u.number = number_const;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_STRING) {
 		READ_STRING_CONST;
-		state->stack_top->type = VT_STRING;
-		state->stack_top->u.string = string_const;
-		state->stack_top++;
+		sp->type = VT_STRING;
+		sp->u.string = string_const;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_INTERPOLATE_STRING) {
 		uint8_t concats = READ_U8();
 		sno_assert(concats > 0);
-		state->stack_top -= concats;
+		sp -= concats;
 		IString* result = interpolate_istring(
-			state, state->stack_top, concats
+			state, sp, concats
 		);
-		set_string(state->stack_top[0], result);
-		state->stack_top++;
+		set_string(sp[0], result);
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_BYTECODE) {
@@ -1166,9 +1230,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		pc += 2;
 		sno_assert(const_id < bytecode->num_bytecode_constants);
 		Bytecode* bytecode_const = bytecode->bytecode_constants[const_id];
-		state->stack_top->type = VT_BYTECODE;
-		state->stack_top->u.bytecode = bytecode_const;
-		state->stack_top++;
+		sp->type = VT_BYTECODE;
+		sp->u.bytecode = bytecode_const;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_NEW_LINALG) {
@@ -1176,47 +1240,47 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		ValueType type = (info >> 5) + VT_VEC2;
 		uint8_t ctor_argc = info & 0b00011111;
 		sno_assert(value_type_is_linalg(type));
-		state->stack_top -= ctor_argc;
-		Value* ctor_values = state->stack_top;
+		sp -= ctor_argc;
+		Value* ctor_values = sp;
 		LinAlg* linalg = new_linalg(state, pc, type, ctor_values, ctor_argc);
 		sno_assert(linalg);
-		state->stack_top->type = type;
-		state->stack_top->u.linalg = linalg;
-		state->stack_top++;
+		sp->type = type;
+		sp->u.linalg = linalg;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_NEW_ARRAY) {
 		Array* arr = create_array(state);
 		sno_assert(arr);
-		state->stack_top->type = VT_ARRAY;
-		state->stack_top->u.arr = arr;
-		state->stack_top++;
+		sp->type = VT_ARRAY;
+		sp->u.arr = arr;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_CONCAT_ARRAY) {
 		uint8_t count = READ_U8();
-		sno_assert(state->stack_top[-count - 1].type == VT_ARRAY);
-		Array* arr = state->stack_top[-count - 1].u.arr;
+		sno_assert(sp[-count - 1].type == VT_ARRAY);
+		Array* arr = sp[-count - 1].u.arr;
 		sno_assert(arr);
-		Value* items = state->stack_top - count;
+		Value* items = sp - count;
 		array_push_n(state, arr, items, count);
-		state->stack_top -= count;
+		sp -= count;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_NEW_TABLE) {
 		Table* table = create_table(state);
 		sno_assert(table);
-		state->stack_top->type = VT_TABLE;
-		state->stack_top->u.table = table;
-		state->stack_top++;
+		sp->type = VT_TABLE;
+		sp->u.table = table;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_CONCAT_TABLE) {
 		uint8_t count = READ_U8();
-		sno_assert(state->stack_top[-count * 2 - 1].type == VT_TABLE);
-		Table* table = state->stack_top[-count * 2 - 1].u.table;
+		sno_assert(sp[-count * 2 - 1].type == VT_TABLE);
+		Table* table = sp[-count * 2 - 1].u.table;
 		sno_assert(table);
-		Value* items = state->stack_top - count * 2;
+		Value* items = sp - count * 2;
 		for (size_t i = 0; i < count; i++) {
 			if (table_set_or_add_key(
 				state,
@@ -1232,45 +1296,45 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				);
 			}
 		}
-		state->stack_top -= count * 2;
+		sp -= count * 2;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_GET_LOCAL)
-		*state->stack_top = locals[READ_U8()];
-		if (value_type_is_linalg(state->stack_top->type)) {
-			copy_linalg(state, state->stack_top);
+		*sp = locals[READ_U8()];
+		if (value_type_is_linalg(sp->type)) {
+			copy_linalg(state, sp);
 		}
-		state->stack_top++;
+		sp++;
 		VM_DISPATCH();
 	VM_CASE(OP_SET_LOCAL)
-		state->stack_top--;
-		locals[READ_U8()] = *state->stack_top;
+		sp--;
+		locals[READ_U8()] = *sp;
 		VM_DISPATCH();
 	VM_CASE(OP_GET_GLOBAL) {
 		READ_STRING_CONST;
 		Value key;
 		key.type = VT_STRING;
 		key.u.string = string_const;
-		if (!table_get_key(state, state->globals, key, state->stack_top)) {
+		if (!table_get_key(state, state->globals, key, sp)) {
 			vm_throw(state, pc,
 				"There is no declared variable named \"%.*s\"",
 				(unsigned int)string_const->length,
 				istring_chars(string_const)
 			);
 		}
-		if (value_type_is_linalg(state->stack_top->type)) {
-			copy_linalg(state, state->stack_top);
+		if (value_type_is_linalg(sp->type)) {
+			copy_linalg(state, sp);
 		}
-		state->stack_top++;
+		sp++;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_SET_GLOBAL) {
 		READ_STRING_CONST;
-		state->stack_top--;
+		sp--;
 		Value key;
 		key.type = VT_STRING;
 		key.u.string = string_const;
-		if (!table_set_key(state, state->globals, key, *state->stack_top)) {
+		if (!table_set_key(state, state->globals, key, *sp)) {
 			vm_throw(state, pc,
 				"There is no declared variable named \"%.*s\"",
 				(unsigned int)string_const->length,
@@ -1281,9 +1345,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	}
 	VM_CASE(OP_GET_FIELD) {
 		READ_STRING_CONST;
-		state->stack_top[-1] = get_field(state, pc, string_const);
-		if (value_type_is_linalg(state->stack_top[-1].type)) {
-			copy_linalg(state, &state->stack_top[-1]);
+		sp[-1] = get_field(state, pc, string_const);
+		if (value_type_is_linalg(sp[-1].type)) {
+			copy_linalg(state, &sp[-1]);
 		}
 		VM_DISPATCH();
 	}
@@ -1293,34 +1357,34 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_GET_INDEX) {
-		Value* container = &state->stack_top[-2];
+		Value* container = &sp[-2];
 		sno_Bool container_is_mat =
 			container->type >= VT_MAT2 && container->type <= VT_MAT4;
-		Value* key = &state->stack_top[-1];
-		state->stack_top--;
-		state->stack_top[-1] = get_index(state, pc, container, key);
-		if (value_type_is_linalg(state->stack_top[-1].type) &&
+		Value* key = &sp[-1];
+		sp--;
+		sp[-1] = get_index(state, pc, container, key);
+		if (value_type_is_linalg(sp[-1].type) &&
 			!container_is_mat
 		) {
-			copy_linalg(state, &state->stack_top[-1]);
+			copy_linalg(state, &sp[-1]);
 		}
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_SET_INDEX) {
-		Value* container = &state->stack_top[-3];
-		Value* key = &state->stack_top[-2];
-		Value* value = &state->stack_top[-1];
-		state->stack_top -= 3;
+		Value* container = &sp[-3];
+		Value* key = &sp[-2];
+		Value* value = &sp[-1];
+		sp -= 3;
 		set_index(state, pc, container, key, value);
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_SET_NEW_GLOBAL) {
 		READ_STRING_CONST;
-		state->stack_top--;
+		sp--;
 		Value key;
 		key.type = VT_STRING;
 		key.u.string = string_const;
-		if (table_set_or_add_key(state, state->globals, key, *state->stack_top)) {
+		if (table_set_or_add_key(state, state->globals, key, *sp)) {
 			vm_throw(state, pc,
 				"A global variable named \"%.*s\" already exists",
 				(unsigned int)string_const->length,
@@ -1331,141 +1395,154 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	}
 	VM_CASE(OP_GET_METHOD) {
 		READ_STRING_CONST;
-		Value self = state->stack_top[-1];
-		state->stack_top[-1] = get_field(state, pc, string_const);
-		state->stack_top++;
-		state->stack_top[-1] = self;
-		if (sno_unlikely(value_type_is_linalg(state->stack_top[-2].type))) {
-			copy_linalg(state, &state->stack_top[-2]);
+		Value self = sp[-1];
+		sp[-1] = get_field(state, pc, string_const);
+		sp++;
+		sp[-1] = self;
+		if (sno_unlikely(value_type_is_linalg(sp[-2].type))) {
+			copy_linalg(state, &sp[-2]);
 		}
-		if (sno_unlikely(value_type_is_linalg(state->stack_top[-1].type))) {
-			copy_linalg(state, &state->stack_top[-1]);
+		if (sno_unlikely(value_type_is_linalg(sp[-1].type))) {
+			copy_linalg(state, &sp[-1]);
 		}
 		VM_DISPATCH();
 	}
 
 	VM_CASE(OP_POP)
-		state->stack_top--;
+		sp--;
 		VM_DISPATCH();
 	VM_CASE(OP_COPY_1)
-		state->stack_top++;
-		state->stack_top[-1] = state->stack_top[-2];
-		if (value_type_is_linalg(state->stack_top[-1].type)) {
-			copy_linalg(state, &state->stack_top[-1]);
+		sp++;
+		sp[-1] = sp[-2];
+		if (value_type_is_linalg(sp[-1].type)) {
+			copy_linalg(state, &sp[-1]);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_COPY_2)
-		state->stack_top += 2;
-		state->stack_top[-1] = state->stack_top[-3];
-		state->stack_top[-2] = state->stack_top[-4];
-		if (value_type_is_linalg(state->stack_top[-2].type)) {
-			copy_linalg(state, &state->stack_top[-2]);
+		sp += 2;
+		sp[-1] = sp[-3];
+		sp[-2] = sp[-4];
+		if (value_type_is_linalg(sp[-2].type)) {
+			copy_linalg(state, &sp[-2]);
 		}
-		if (value_type_is_linalg(state->stack_top[-1].type)) {
-			copy_linalg(state, &state->stack_top[-1]);
+		if (value_type_is_linalg(sp[-1].type)) {
+			copy_linalg(state, &sp[-1]);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_TO_BOOL)
-		state->stack_top[-1].u.number = value_to_bool(
-			state->stack_top[-1]
+		sp[-1].u.number = value_to_bool(
+			sp[-1]
 		) ? NUMBER_TRUE : NUMBER_FALSE;
-		state->stack_top[-1].type = VT_BOOL;
+		sp[-1].type = VT_BOOL;
 		VM_DISPATCH();
 	VM_CASE(OP_TO_BOOL_LNOT)
-		state->stack_top[-1].u.number = value_to_bool(
-			state->stack_top[-1]
+		sp[-1].u.number = value_to_bool(
+			sp[-1]
 		) ? NUMBER_FALSE : NUMBER_TRUE;
-		state->stack_top[-1].type = VT_BOOL;
+		sp[-1].type = VT_BOOL;
 		VM_DISPATCH();
 	VM_CASE(OP_NEG)
 		if (
-			state->stack_top[-1].type == VT_NUMBER ||
-			state->stack_top[-1].type == VT_BOOL
+			sp[-1].type == VT_NUMBER ||
+			sp[-1].type == VT_BOOL
 		) {
-			set_number(state->stack_top[-1], -state->stack_top[-1].u.number);
+			set_number(sp[-1], -sp[-1].u.number);
 		} else {
 			vm_throw(state, pc,
 				"Tried to negate %s",
-				get_value_type_noun_phrase(state->stack_top[-1].type)
+				get_value_type_noun_phrase(sp[-1].type)
 			);
 		}
 		VM_DISPATCH();
 	VM_CASE(OP_BITFLIP)
 		if (
-			state->stack_top[-1].type == VT_NUMBER ||
-			state->stack_top[-1].type == VT_BOOL
+			sp[-1].type == VT_NUMBER ||
+			sp[-1].type == VT_BOOL
 		) {
 			set_number(
-				state->stack_top[-1],
-				(sno_Number)(~(int32_t)(state->stack_top[-1].u.number))
+				sp[-1],
+				(sno_Number)(~(int32_t)(sp[-1].u.number))
 			);
 		} else {
 			vm_throw(state, pc,
 				"Tried to negate %s",
-				get_value_type_noun_phrase(state->stack_top[-1].type)
+				get_value_type_noun_phrase(sp[-1].type)
 			);
 		}
 		VM_DISPATCH();
 
-	VM_CASE(OP_ADD)  OP_ARITH(+=, ADD)  VM_DISPATCH();
-	VM_CASE(OP_SUB)  OP_ARITH(-=, SUB)  VM_DISPATCH();
-	VM_CASE(OP_MUL)  OP_ARITH(*=, MUL)  VM_DISPATCH();
-	VM_CASE(OP_DIV)  OP_ARITH(/=, DIV)  VM_DISPATCH();
-	VM_CASE(OP_IDIV)
-		state->stack_top--;
-		if (state->stack_top[0].type == VT_NUMBER &&
-			state->stack_top[-1].type == VT_NUMBER
-		) {
-			if ((int32_t)(state->stack_top[0].u.number) == 0) {
-				vm_throw(state, pc, "Integer division by 0");
+	VM_CASE(OP_ADD)  NORMAL_ARITH(ARITH_ADD, ADD, NORHSC)  VM_DISPATCH();
+	VM_CASE(OP_SUB)  NORMAL_ARITH(ARITH_SUB, SUB, NORHSC)  VM_DISPATCH();
+	VM_CASE(OP_MUL) {						  
+		sp--;
+		ValueType lhst = sp[-1].type;
+		ValueType rhst = sp[0].type;
+		if (lhst == rhst) {
+			if (lhst == VT_NUMBER) {
+				sp[-1].u.number = sp[-1].u.number * sp[0].u.number;
+			} else if (value_type_is_vec(lhst)) {
+				sno_Number* lhs = linalg_components(sp[-1].u.linalg);
+				sno_Number* rhs = linalg_components(sp[0].u.linalg);
+				for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) {
+					lhs[i] = lhs[i] * rhs[i];
+				}
+			} else if (value_type_is_mat(lhst)) {
+				sno_Number* lhs = linalg_components(sp[-1].u.linalg);
+				sno_Number* rhs = linalg_components(sp[0].u.linalg);
+				sno_Number result[16];
+				size_t mat_size = lhst - VT_MAT2 + 2;
+				sno_assert(mat_size == (size_t)linalg_rows[lhst - VT_VEC2]);
+				matrix_mul(result, lhs, rhs, mat_size, mat_size, mat_size, mat_size);
+				memcpy(lhs, result, mat_size * mat_size * sizeof(sno_Number));
+			} else if (lhst == VT_QUAT) {
+				// Quat mul quat
+			} else {
+				invalid_arith_types(state, pc, BINOP_MUL, lhst, rhst);
 			}
-			state->stack_top[-1].u.number = (sno_Number)(
-				(int32_t)(state->stack_top[-1].u.number) /
-				(int32_t)(state->stack_top[0].u.number)
-			);
+		} else if (rhst == VT_NUMBER && value_type_is_linalg(lhst)) {
+			sno_Number* lhs = linalg_components(sp[-1].u.linalg);
+			for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) {
+				lhs[i] = lhs[i] * sp[0].u.number;
+			}
+		} else if (lhst == VT_NUMBER && value_type_is_linalg(rhst)) {
+			sno_Number* result = linalg_components(sp[0].u.linalg);
+			for (int i = 0; i < linalg_length[rhst - VT_VEC2]; i++) {
+				result[i] = sp[-1].u.number * result[i];
+			}
+			sp[-1] = sp[0];
+		} else if (value_type_is_mat(lhst) && value_type_is_vec(rhst)) {
+			// So much to implement here
 		} else {
-			binop(state, pc, BINOP_IDIV);
+			invalid_arith_types(state, pc, BINOP_MUL, lhst, rhst);
 		}
 		VM_DISPATCH();
-	VM_CASE(OP_MOD)
-		state->stack_top--;
-		if (state->stack_top[0].type == VT_NUMBER &&
-			state->stack_top[-1].type == VT_NUMBER
-			) {
-			state->stack_top[-1].u.number = sno_mod(
-				state->stack_top[-1].u.number,
-				state->stack_top[-0].u.number
-			);
-		} else {
-			binop(state, pc, BINOP_MOD);
-		}
-		VM_DISPATCH();
-	VM_CASE(OP_POW)
-		state->stack_top--;
-		if (state->stack_top[0].type == VT_NUMBER &&
-			state->stack_top[-1].type == VT_NUMBER
-			) {
-			state->stack_top[-1].u.number = sno_pow(
-				state->stack_top[-1].u.number,
-				state->stack_top[-0].u.number
-			);
-		} else {
-			binop(state, pc, BINOP_POW);
-		}
-		VM_DISPATCH();
-	VM_CASE(OP_BAND) OP_ARITH(+=, BAND) VM_DISPATCH();
-	VM_CASE(OP_BOR)  OP_ARITH(+=, BOR)  VM_DISPATCH();
-	VM_CASE(OP_BXOR) OP_ARITH(+=, BXOR) VM_DISPATCH();
-	VM_CASE(OP_SHL)  OP_ARITH(+=, SHL)  VM_DISPATCH();
-	VM_CASE(OP_SHR)  OP_ARITH(+=, SHR)  VM_DISPATCH();
+	}
+
+	VM_CASE(OP_DIV)  NORMAL_ARITH(ARITH_DIV, DIV, NORHSC)  VM_DISPATCH();
+
+#define IDIV_CHECK(rhs)								  \
+	if ((int32_t)(rhs) == 0) {			              \
+		vm_throw(state, pc, "Integer division by 0"); \
+	}
+	VM_CASE(OP_IDIV) NORMAL_ARITH(ARITH_IDIV, DIV, IDIV_CHECK)  VM_DISPATCH();
+
+	VM_CASE(OP_MOD)  NORMAL_ARITH(ARITH_MOD, MOD, NORHSC)  VM_DISPATCH();
+	VM_CASE(OP_POW)  NORMAL_ARITH(ARITH_POW, POW, NORHSC)  VM_DISPATCH();
+	VM_CASE(OP_BAND) NORMAL_ARITH(ARITH_BAND, BAND, NORHSC) VM_DISPATCH();
+	VM_CASE(OP_BOR)  NORMAL_ARITH(ARITH_BOR, BOR, NORHSC)  VM_DISPATCH();
+	VM_CASE(OP_BXOR) NORMAL_ARITH(ARITH_BXOR, BXOR, NORHSC) VM_DISPATCH();
+
+#define SHIFT_CHECK(rhs) check_bit_shift_size(state, pc, rhs)
+	VM_CASE(OP_SHL)  NORMAL_ARITH(ARITH_SHL, SHL, SHIFT_CHECK)  VM_DISPATCH();
+	VM_CASE(OP_SHR)  NORMAL_ARITH(ARITH_SHR, SHR, SHIFT_CHECK)  VM_DISPATCH();
 
 	VM_CASE(OP_LT)
 	VM_CASE(OP_GT)
 	VM_CASE(OP_LE)
 	VM_CASE(OP_GE) {
-		state->stack_top--;
-		Value lhs = state->stack_top[-1];
-		Value rhs = state->stack_top[0];
+		sp--;
+		Value lhs = sp[-1];
+		Value rhs = sp[0];
 		if (lhs.type != VT_NUMBER || rhs.type != VT_NUMBER) {
 			vm_throw(
 				state, pc,
@@ -1485,32 +1562,29 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		default:
 			sno_unreachable;
 		}
-		set_bool(state->stack_top[-1], result);
+		set_bool(sp[-1], result);
 		VM_DISPATCH();
 	}
 
 	VM_CASE(OP_EQ)
 	VM_CASE(OP_NEQ) {
-		state->stack_top--;
-		sno_Bool result = value_eq(
-			state->stack_top[0],
-			state->stack_top[-1]
-		);
+		sp--;
+		sno_Bool result = value_eq(sp[0], sp[-1]);
 		if (op == OP_NEQ) {
 			result = !result;
 		}
-		set_bool(state->stack_top[-1], result);
+		set_bool(sp[-1], result);
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_AND)
 	VM_CASE(OP_OR) {
 		uint16_t jump = READ_U16();
-		sno_Bool b = value_to_bool(state->stack_top[-1]);
+		sno_Bool b = value_to_bool(sp[-1]);
 		if (b == (op == OP_OR)) {
-			set_bool(state->stack_top[-1], b);
+			set_bool(sp[-1], b);
 			pc += jump;
 		} else {
-			state->stack_top--;
+			sp--;
 			pc += 2;
 		}
 		VM_DISPATCH();
@@ -1518,10 +1592,10 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	VM_CASE(OP_JMP_IF_FALSE) {
 		uint16_t jump = READ_U16();
 		pc += 2;
-		if (!value_to_bool(state->stack_top[-1])) {
+		if (!value_to_bool(sp[-1])) {
 			pc += jump;
 		}
-		state->stack_top--;
+		sp--;
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_JMP) {
@@ -1536,9 +1610,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	}
 
 	VM_CASE(OP_START_NUMERIC_FOR_LOOP) {
-		Value* start = state->stack_top - 3;
-		Value* stop = state->stack_top - 2;
-		Value* step = state->stack_top - 1;
+		Value* start = sp - 3;
+		Value* stop = sp - 2;
+		Value* step = sp - 1;
 		if (start->type != VT_NUMBER ||
 			stop->type != VT_NUMBER ||
 			step->type != VT_NUMBER
@@ -1552,18 +1626,18 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		pc += 2;
 		if (start->u.number < stop->u.number) {
 			// Push the iter number for the STORE_LOCAL instruction after this
-			set_number(*state->stack_top, start->u.number);
-			state->stack_top++;
+			set_number(*sp, start->u.number);
+			sp++;
 		} else {
-			state->stack_top -= 3; // Discard the loop variables
+			sp -= 3; // Discard the loop variables
 			pc += jump; // Jump out
 		}
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_END_NUMERIC_FOR_LOOP) {
-		Value* start = state->stack_top - 3;
-		Value* stop = state->stack_top - 2;
-		Value* step = state->stack_top - 1;
+		Value* start = sp - 3;
+		Value* stop = sp - 2;
+		Value* step = sp - 1;
 		sno_assert(start->type == VT_NUMBER);
 		sno_assert(stop->type == VT_NUMBER);
 		sno_assert(step->type == VT_NUMBER);
@@ -1573,9 +1647,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_START_CONTAINER_FOR_LOOP) {
-		state->stack_top++;
-		Value* container = state->stack_top - 2;
-		Value* index = state->stack_top - 1;
+		sp++;
+		Value* container = sp - 2;
+		Value* index = sp - 1;
 		index->type = VT_NUMBER; // Make sure the GC ignores this integer
 		uint32_t jump = READ_U16();
 		pc += 2;
@@ -1584,18 +1658,18 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 			index->u.i = 0;
 			if (index->u.i < arr->values.count) {
 				// Push the key and value for the STORE_LOCAL instructions after this
-				state->stack_top += 2;
-				state->stack_top[-2] = arr->values.buffer[index->u.i];
-				set_number(state->stack_top[-1], (sno_Number)index->u.i);
+				sp += 2;
+				sp[-2] = arr->values.buffer[index->u.i];
+				set_number(sp[-1], (sno_Number)index->u.i);
 			} else {
 				pc += jump; // Exit out of the loop
-				state->stack_top -= 2; // Remove loop frame
+				sp -= 2; // Remove loop frame
 			}
 		} else if (container->type == VT_TABLE) {
 			Table* table = container->u.table;
 			if (table->count == 0) {
 				pc += jump; // Exit out of the loop
-				state->stack_top -= 2; // Remove loop frame
+				sp -= 2; // Remove loop frame
 			}
 			TableEntry* first = table->entries;
 			index->u.ptr = table->entries;
@@ -1609,22 +1683,22 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				);
 			}
 			// Push the key and value for the STORE_LOCAL instructions after this
-			state->stack_top += 2;
-			state->stack_top[-2].type = first->value_type;
-			state->stack_top[-2].u.i = first->value_union.i;
-			state->stack_top[-1].type = first->key_type;
-			state->stack_top[-1].u.i = first->key_union.i;
+			sp += 2;
+			sp[-2].type = first->value_type;
+			sp[-2].u.i = first->value_union.i;
+			sp[-1].type = first->key_type;
+			sp[-1].u.i = first->key_union.i;
 			index->u.ptr = first;
 		} else if (value_type_is_linalg(container->type)) {
 			LinAlg* linalg = container->u.linalg;
 			index->u.i = 0;
 			// Push the key and value for the STORE_LOCAL instructions after this
-			state->stack_top += 2;
+			sp += 2;
 			set_number(
-				state->stack_top[-2],
+				sp[-2],
 				linalg_components(linalg)[index->u.i]
 			);
-			set_number(state->stack_top[-1], (sno_Number)index->u.i);
+			set_number(sp[-1], (sno_Number)index->u.i);
 		} else {
 			pc -= 3;
 			vm_throw(state, pc,
@@ -1635,8 +1709,8 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	}
 	VM_CASE(OP_END_CONTAINER_FOR_LOOP) {
-		Value* container = state->stack_top - 2;
-		Value* index = state->stack_top - 1;
+		Value* container = sp - 2;
+		Value* index = sp - 1;
 		uint32_t jump = READ_U16();
 		pc += 2;
 		if (container->type == VT_ARRAY) {
@@ -1644,12 +1718,12 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 			index->u.i++;
 			if (index->u.i < arr->values.count) {
 				// Push the key and value for the STORE_LOCAL instructions after this
-				state->stack_top += 2;
-				state->stack_top[-2] = arr->values.buffer[index->u.i];
-				set_number(state->stack_top[-1], (sno_Number)index->u.i);
+				sp += 2;
+				sp[-2] = arr->values.buffer[index->u.i];
+				set_number(sp[-1], (sno_Number)index->u.i);
 			} else {
 				// Exit out of the loop
-				state->stack_top -= 2; // Remove loop frame
+				sp -= 2; // Remove loop frame
 				goto end;
 			}
 		} else if (container->type == VT_TABLE) {
@@ -1660,31 +1734,31 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 				if (entry >= table->entries + table->capacity_mask + 1) {
 					// Reached end of entries list
 					// Exit out of the loop
-					state->stack_top -= 2; // Remove loop frame
+					sp -= 2; // Remove loop frame
 					goto end;
 				}
 			} while (entry->key_type < 0);
 			// Push the key and value for the STORE_LOCAL instructions after this
-			state->stack_top += 2;
-			state->stack_top[-2].type = entry->value_type;
-			state->stack_top[-2].u.i = entry->value_union.i;
-			state->stack_top[-1].type = entry->key_type;
-			state->stack_top[-1].u.i = entry->key_union.i;
+			sp += 2;
+			sp[-2].type = entry->value_type;
+			sp[-2].u.i = entry->value_union.i;
+			sp[-1].type = entry->key_type;
+			sp[-1].u.i = entry->key_union.i;
 			index->u.ptr = entry;
 		} else if (value_type_is_linalg(container->type)) {
 			LinAlg* linalg = container->u.linalg;
 			index->u.i++;
 			if (index->u.i < (uint64_t)linalg_length[container->type - VT_VEC2]) {
 				// Push the key and value for the STORE_LOCAL instructions after this
-				state->stack_top += 2;
+				sp += 2;
 				set_number(
-					state->stack_top[-2],
+					sp[-2],
 					linalg_components(linalg)[index->u.i]
 				);
-				set_number(state->stack_top[-1], (sno_Number)index->u.i);
+				set_number(sp[-1], (sno_Number)index->u.i);
 			} else {
 				// Exit out of the loop
-				state->stack_top -= 2; // Remove loop frame
+				sp -= 2; // Remove loop frame
 				goto end;
 			}
 		} else {
@@ -1700,7 +1774,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		uint8_t call_argc = argc_retc & 0x0F;
 		uint8_t retc_expected = argc_retc >> 4;
 		//printf("Function call!!! argc = %i, retc = %i\n", (int)call_argc, (int)retc_expected);
-		Value* func_value = state->stack_top - (call_argc + 2);
+		Value* func_value = sp - (call_argc + 2);
 		if (
 			func_value->type != VT_BYTECODE &&
 			func_value->type != VT_FOREIGN_FUNCTION

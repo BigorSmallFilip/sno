@@ -85,17 +85,17 @@ static uint8_t lib_math_fract(sno_State* state, uint8_t argc) {
 	set_number(state->stack_base[0], n - floor(n));
 	set_retc(1);
 }
-static uint8_t lib_math_modf(sno_State* state, uint8_t argc) {
-	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
-	sno_Number n = sno_get_number_arg(state, 1);
-	sno_Number fraction = 0;
-	sno_Number integer = modf(n, &fraction);
-	sno_reserve_slots(state, 2); // Should really be "make sure there's space for 2 things on stack"
-	set_number(state->stack_base[1], integer);
-	set_number(state->stack_base[0], fraction);
-	set_retc(2);
-}
+//static uint8_t lib_math_modf(sno_State* state, uint8_t argc) {
+//	sno_assert_ptr(state);
+//	sno_check_argc(state, argc, 1);
+//	sno_Number n = sno_get_number_arg(state, 1);
+//	sno_Number fraction = 0;
+//	sno_Number integer = modf(n, &fraction);
+//	sno_reserve_slots(state, 2); // Should really be "make sure there's space for 2 things on stack"
+//	set_number(state->stack_base[1], integer);
+//	set_number(state->stack_base[0], fraction);
+//	set_retc(2);
+//}
 static uint8_t lib_math_min(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	sno_check_argc(state, argc, 2);
@@ -133,8 +133,18 @@ static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
 	set_retc(1);
 }
 
-MATH_FUNC(is_inf, isinf)
-MATH_FUNC(is_nan, isnan)
+static uint8_t lib_math_is_inf(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	set_bool(state->stack_base[0], isinf(sno_get_number_arg(state, 1)));
+	set_retc(1);
+}
+static uint8_t lib_math_is_nan(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	set_bool(state->stack_base[0], isnan(sno_get_number_arg(state, 1)));
+	set_retc(1);
+}
 
 
 
@@ -289,7 +299,7 @@ const sno_Library lib_math[] = {
 	sno_Fn(math, ceil),
 	sno_Fn(math, round),
 	sno_Fn(math, fract),
-	sno_Fn(math, modf),
+	//sno_Fn(math, modf),
 	sno_Fn(math, min),
 	sno_Fn(math, max),
 	sno_Fn(math, clamp),

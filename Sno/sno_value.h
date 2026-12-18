@@ -30,6 +30,10 @@ typedef enum ValueType {
 
 #define value_type_is_linalg(type) \
 	((type) >= VT_VEC2 && (type) <= VT_MAT4)
+#define value_type_is_vec(type) \
+	((type) >= VT_VEC2 && (type) <= VT_VEC4)
+#define value_type_is_mat(type) \
+	((type) >= VT_MAT2 && (type) <= VT_MAT4)
 
 #define NUMBER_FALSE ((sno_Number)0)
 #define NUMBER_TRUE ((sno_Number)1)
