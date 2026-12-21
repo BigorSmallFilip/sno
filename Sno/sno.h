@@ -31,6 +31,8 @@
 #define sno_USE_DEBUG_BREAK
 #define sno_USE_ANSI_COLOR
 //#define sno_USE_32BIT_FLOAT_NUMBERS
+//#define sno_LINALG_QUAT_XYZW
+//#define sno_LINALG_RIGHT_HANDED
 
 #ifdef sno_DEBUG
 #define sno_USE_ASSERT

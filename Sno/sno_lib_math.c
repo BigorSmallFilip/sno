@@ -206,7 +206,7 @@ static uint8_t lib_math_dot(sno_State* state, uint8_t argc) {
 	if (lhst != rhst) {
 		sno_throw_runtime_error(
 			state,
-			"Cannot take dot product of two different types. (%s and %s)",
+			"Cannot take the dot product of two different types (%s and %s)",
 			get_value_type_name(lhst),
 			get_value_type_name(rhst)
 		);
@@ -214,7 +214,7 @@ static uint8_t lib_math_dot(sno_State* state, uint8_t argc) {
 	if (!(lhst >= VT_VEC2 && lhst <= VT_QUAT)) {
 		sno_throw_runtime_error(
 			state,
-			"Cannot take the length of %s",
+			"Cannot take the dot product of %s",
 			get_value_type_noun_phrase(lhst)
 		);
 	}
@@ -234,23 +234,50 @@ static uint8_t lib_math_cross(sno_State* state, uint8_t argc) {
 	if (lhst != rhst) {
 		sno_throw_runtime_error(
 			state,
-			"Cannot take dot product of two different types. (%s and %s)",
+			"Cannot take the cross product of two different types (%s and %s)",
 			get_value_type_name(lhst),
 			get_value_type_name(rhst)
 		);
 	}
-	if (!(lhst >= VT_VEC2 && lhst <= VT_QUAT)) {
+	if (!value_type_is_vec(lhst)) {
 		sno_throw_runtime_error(
 			state,
-			"Cannot take the length of %s",
+			"Cannot take the cross product of %s",
 			get_value_type_noun_phrase(lhst)
 		);
 	}
 	sno_Number* lhs = linalg_components(state->stack_base[1].u.linalg);
 	sno_Number* rhs = linalg_components(state->stack_base[2].u.linalg);
-	int count = sno_min(lhst - VT_VEC2 + 2, 4);
-	sno_Number r = dot_prod_n(lhs, rhs, count);
+	int length = lhst - VT_VEC2 + 2;
+	sno_Number r = dot_prod_n(lhs, rhs, length);
 	set_number(state->stack_base[0], r);
+	set_retc(1);
+}
+
+
+
+static uint8_t lib_math_inverse(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 1);
+	ValueType t = state->stack_base[1].type;
+	if (!value_type_is_mat(t)) {
+		sno_throw_runtime_error(
+			state,
+			"Cannot take the inverse of %s",
+			get_value_type_noun_phrase(t)
+		);
+	}
+	sno_Number* components = linalg_components(state->stack_base[1].u.linalg);
+	sno_Number temp[16];
+	switch (t) {
+	case VT_MAT2: mat2_inverse(temp, components); break;
+	case VT_MAT3: mat3_inverse(temp, components); break;
+	case VT_MAT4: mat4_inverse(temp, components); break;
+	default: sno_unreachable; break;
+	}
+	int length = t - VT_MAT2 + 2;
+	memcpy(components, temp, length * length * sizeof(sno_Number));
+	state->stack_base[0] = state->stack_base[1];
 	set_retc(1);
 }
 
@@ -311,6 +338,7 @@ const sno_Library lib_math[] = {
 	sno_Fn(math, distance),
 	sno_Fn(math, dot),
 	sno_Fn(math, cross),
+	sno_Fn(math, inverse),
 
 	sno_Fn(math, random),
 	sno_FnEnd(),
