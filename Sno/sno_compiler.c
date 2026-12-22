@@ -185,8 +185,8 @@ static int closed_expression_list(
 	TokenType closing_token,
 	int max_exprs
 );
-static void block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global);
-static void brace_block(Tokenizer* ts, sno_Bool is_loop);
+static sno_Bool block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global);
+static sno_Bool brace_block(Tokenizer* ts, sno_Bool is_loop);
 
 
 
@@ -677,12 +677,14 @@ static void function(Tokenizer* ts, IString* name) {
 	Compiler cs = { 0 };
 	init_function_compiler(ts, &cs, name);
 	function_parameters(ts);
-	brace_block(ts, sno_FALSE);
-	// Insert a return 0 if the last statement wasn't a return statement
-	if (
-		(ts->cs->instructions.count == 0) ||
-		(ts->cs->instructions.buffer[ts->cs->last_instruction_pc] != OP_RETURN)
-	) {
+	sno_Bool last_stmt_is_return = brace_block(ts, sno_FALSE);
+	// There was a bug here!!!
+	// It checks if the last instruction of the function was a return op
+	// If it is, then there's no need to insert one, right?
+	// WRONG. It could be a return op from inside an if-block
+	// If the function doesn't run that block, then it will jump out
+	// and past the end of the instructions array
+	if (!last_stmt_is_return) {
 		emit_1(ts, NO_POS, OP_RETURN, 0);
 	}
 	Bytecode* bytecode = free_function_compiler(ts, &cs);
@@ -1680,12 +1682,14 @@ static sno_Bool statement(Tokenizer* ts) {
 
 
 
-static void block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global) {
+// Returns weather the last statement of the block was a return statement
+static sno_Bool block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global) {
 	sno_assert_ptr(ts);
 	sno_assert(!(is_loop && is_global));
 	Block block;
 	enter_block(ts->cs, &block, is_loop, is_global);
 	sno_Bool must_be_final = sno_FALSE;
+	sno_Bool last_stmt_is_return = sno_FALSE;
 	SourceCodePos prev_stmt_pos = NO_POS;
 	while (1) {
 		if (ts->token.type == TK_EOF || ts->token.type == TK_RBRACE) {
@@ -1699,6 +1703,7 @@ static void block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global) {
 			);
 		}
 		prev_stmt_pos = ts->token.pos;
+		last_stmt_is_return = ts->token.type == TK_RETURN;
 		must_be_final = statement(ts);
 		if (ts->token.type != TK_TERMINATOR) {
 			if (ts->token.type == TK_RBRACE) {
@@ -1709,9 +1714,11 @@ static void block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global) {
 		read_next_token(ts);
 	}
 	exit_block(ts->cs);
+	return last_stmt_is_return;
 }
 
-static void brace_block(Tokenizer* ts, sno_Bool is_loop) {
+// Returns weather the last statement of the block was a return statement
+static sno_Bool brace_block(Tokenizer* ts, sno_Bool is_loop) {
 	sno_assert_ptr(ts);
 	SourceCodePos opening_brace_pos = ts->token.pos;
 	if (ts->token.type != TK_LBRACE) {
@@ -1722,7 +1729,7 @@ static void brace_block(Tokenizer* ts, sno_Bool is_loop) {
 		);
 	}
 	read_next_token(ts); // Skip '{'
-	block(ts, is_loop, sno_FALSE);
+	sno_Bool last_stmt_is_return = block(ts, is_loop, sno_FALSE);
 	if (ts->token.type != TK_RBRACE) {
 		syntax_error(
 			ts,
@@ -1731,6 +1738,7 @@ static void brace_block(Tokenizer* ts, sno_Bool is_loop) {
 		);
 	}
 	read_next_token(ts);
+	return last_stmt_is_return;
 }
 
 
