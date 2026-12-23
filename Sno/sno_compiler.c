@@ -1750,12 +1750,14 @@ static Bytecode* parse_global_scope(Tokenizer* ts) {
 	Compiler cs = { 0 };
 	init_function_compiler(ts, &cs, ts->source_code_name);
 	
-	block(ts, sno_FALSE, sno_TRUE);
+	sno_Bool last_stmt_is_return = block(ts, sno_FALSE, sno_TRUE);
 	if (ts->token.type != TK_EOF) {
 		//sno_unreachable;
 		syntax_error(ts, 0, "Global scope ended early here");
 	}
-	emit_1(ts, NO_POS, OP_RETURN, 0);
+	if (!last_stmt_is_return) {
+		emit_1(ts, NO_POS, OP_RETURN, 0);
+	}
 	Bytecode* bytecode = free_function_compiler(ts, &cs);
 
 	return bytecode;
