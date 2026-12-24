@@ -1196,7 +1196,7 @@ sno_no_return void syntax_error_args(
 	length += snprintf(
 		buffer + length,
 		sno_STACK_BUFFER_LENGTH - 1 - length,
-		ANSI_NORMAL "\n"
+		ANSI_NORMAL
 	);
 	state_throw(ts->main_state, EXCEPTION_SYNTAX_ERROR, buffer, length);
 }

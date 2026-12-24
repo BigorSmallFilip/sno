@@ -710,11 +710,7 @@ sno_Bool table_set_or_add_key(
 			TABLE_MIN_CAPACITY
 		);
 		if (new_capacity > TABLE_MAX_CAPACITY) {
-			state_throw(
-				state,
-				EXCEPTION_RUNTIME_ERROR,
-				sno_string_comma_length("Table too big")
-			);
+			sno_throw_runtime_error(state, "Table too big");
 		}
 		resize_table(state, table, new_capacity);
 	}

@@ -7,6 +7,7 @@
 #include "sno_lib_table.c"
 #include "sno_math.c"
 #include "sno_mem.c"
+#include "sno_repl.c"
 #include "sno_state.c"
 #include "sno_string.c"
 #include "sno_tokenizer.c"

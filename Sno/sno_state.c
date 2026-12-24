@@ -699,6 +699,12 @@ sno_API sno_no_return void sno_throw_runtime_error(
 		args
 	);
 	va_end(args);
+
+	length += snprintf(
+		msg + length,
+		sno_STACK_BUFFER_LENGTH - length,
+		sno_ANSI_NORMAL
+	);
 	state_throw(state, EXCEPTION_RUNTIME_ERROR, msg, length);
 }
 
@@ -777,6 +783,52 @@ sno_API void sno_run_file(
 		set_none(state->stack_base[1]);
 		sno_call(state, 0, 0);
 	}
+}
+
+sno_API sno_Bool sno_run_string(
+	sno_State* state,
+	const char* const name, size_t name_length,
+	const char* const code, size_t code_length
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(name);
+	sno_assert_ptr(code);
+	Bytecode* bytecode = compile_source_code(
+		state,
+		create_istring(state, name, name_length),
+		create_istring(state, code, code_length)
+	);
+	if (!bytecode) {
+		return sno_FALSE;
+	} else {
+		sno_reserve_slots(state, 2);
+		set_bytecode(state->stack_base[0], bytecode);
+		set_none(state->stack_base[1]);
+		sno_call(state, 0, 0);
+		return sno_TRUE;
+	}
+}
+
+sno_API sno_Bool sno_run_string_protected(
+	sno_State* state,
+	const char* const name, size_t name_length,
+	const char* const code, size_t code_length
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(name);
+	sno_assert_ptr(code);
+
+	sno_Bool success = sno_TRUE;
+	ExceptionJump exception_jump;
+	exception_jump.prev = state->exception_jump;
+	state->exception_jump = &exception_jump;
+	if (setjmp(exception_jump.buf) == 0) {
+		success = sno_run_string(state, name, name_length, code, code_length);
+	} else {
+		success = sno_FALSE;
+	}
+	state->exception_jump = state->exception_jump->prev;
+	return success;
 }
 
 

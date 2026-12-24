@@ -1,6 +1,6 @@
 #include "sno_compiler.h"
 
-#define DEBUG_PRINT_PARSER
+//#define DEBUG_PRINT_PARSER
 
 DEFINE_GENERIC_DYN_ARRAY(SourceCodePos, SourceCodePos, pos);
 DEFINE_GENERIC_DYN_ARRAY(PC, PC, pc);
@@ -1791,7 +1791,6 @@ Bytecode* compile_source_code(
 	} else {
 		success = sno_FALSE;
 	}
-
 	state->exception_jump = state->exception_jump->prev;
 
 #ifdef DEBUG_PRINT_PARSER

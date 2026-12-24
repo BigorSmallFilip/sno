@@ -311,6 +311,12 @@ static sno_no_return void vm_throw(
 		args
 	);
 	va_end(args);
+
+	length += snprintf(
+		msg + length,
+		sno_STACK_BUFFER_LENGTH - length,
+		sno_ANSI_NORMAL
+	);
 	state_throw(state, EXCEPTION_RUNTIME_ERROR, msg, length);
 }
 

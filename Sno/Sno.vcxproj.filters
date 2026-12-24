@@ -63,6 +63,9 @@
     <ClCompile Include="sno_lib_io.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="sno_repl.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="sno.h">
