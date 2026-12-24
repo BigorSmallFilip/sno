@@ -1,8 +1,6 @@
 
-if true {
-	return 1
-} else {
-	return 2
-}
+print("This is the main program")
 
-return 3
+for i = 0, 10 {
+	print(i)
+}

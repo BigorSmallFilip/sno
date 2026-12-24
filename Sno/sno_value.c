@@ -689,7 +689,15 @@ sno_Bool table_set_key(
 	if (table->count == 0) {
 		return sno_FALSE;
 	}
-	return table_insert_entry(table, key, value);
+	TableEntry* entry = NULL;
+	if (table_find_entry(table, key, &entry)) {
+		// Key already exists, overwrite value
+		entry->value_type = value.type;
+		entry->value_union = value.u;
+		return sno_TRUE;
+	} else {
+		return sno_FALSE;
+	}
 }
 
 sno_Bool table_set_or_add_key(

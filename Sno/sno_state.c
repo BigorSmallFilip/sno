@@ -621,19 +621,27 @@ int sprint_call_stack(
 			if (i + 1 < (long)state->call_stack.count) {
 				// Check the next ci for the PC of the call
 				const CallInfo* next_ci = &state->call_stack.buffer[i + 1];
-				sno_assert_ptr(next_ci->pc); // It has to exist
-				Bytecode* bytecode = ci->function.bytecode;
-				length += (int)sprint_source_code_context(
-					buffer + length,
-					sno_max(0, buffer_length - length),
-					bytecode->source_code,
-					pc_to_pos(bytecode, (uint8_t*)next_ci->pc)
-				);
-				length += snprintf(
-					buffer + length,
-					sno_max(0, buffer_length - length),
-					"\n"
-				);
+				if (next_ci->pc) {
+					sno_assert_ptr(next_ci->pc); // It has to exist
+					Bytecode* bytecode = ci->function.bytecode;
+					length += (int)sprint_source_code_context(
+						buffer + length,
+						sno_max(0, buffer_length - length),
+						bytecode->source_code,
+						pc_to_pos(bytecode, (uint8_t*)next_ci->pc)
+					);
+					length += snprintf(
+						buffer + length,
+						sno_max(0, buffer_length - length),
+						"\n"
+					);
+				} else {
+					length += snprintf(
+						buffer + length,
+						sno_max(0, buffer_length - length),
+						"Oh no what is going on???\n"
+					);
+				}
 			}
 		}
 		state->stack_base = state->stack + ci->caller_base_idx;
