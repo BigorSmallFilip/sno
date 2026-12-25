@@ -74,7 +74,12 @@ static Bytecode* create_bytecode(sno_State* state) {
 	return bytecode;
 }
 
-static void init_function_compiler(Tokenizer* ts, Compiler* cs, IString* name) {
+static void init_function_compiler(
+	Tokenizer* ts,
+	Compiler* cs,
+	IString* name,
+	sno_Bool repl
+) {
 	sno_assert(ts);
 	//sno_State* state = ts->parent_state;
 	byte_dyn_array_init(&cs->instructions);
@@ -88,6 +93,8 @@ static void init_function_compiler(Tokenizer* ts, Compiler* cs, IString* name) {
 	cs->max_active_local_slots = 1;
 	cs->current_stack_idx = 0;
 	cs->max_stack_idx = 0;
+	cs->is_repl = repl;
+	cs->num_statements = 0;
 
 	cs->parent_function = ts->cs;
 	ts->cs = cs;
@@ -106,6 +113,11 @@ static Bytecode* free_function_compiler(Tokenizer* ts, Compiler* cs) {
 	bytecode->stack_capacity_needed =
 		cs->max_stack_idx + cs->max_active_local_slots;
 	bytecode->is_file_scope = cs->parent_function == NULL;
+	bytecode->is_repl = cs->is_repl;
+	if (bytecode->is_repl) {
+		sno_assert(bytecode->is_file_scope);
+	}
+	//sno_assert(ts->cs->current_stack_idx == 0); // This is tricky uhhh function params uhhhh????
 
 	sno_assert(cs->instructions.count < MAX_BYTECODE_INSTRUCTIONS);
 	sno_assert(cs->instruction_pos.count <= cs->instructions.count);
@@ -240,7 +252,7 @@ static void check_instruction_limit(Compiler* cs) {
 	}
 }
 
-static void add_instruction_pos(
+static void push_instruction_and_pos(
 	Tokenizer* ts,
 	SourceCodePos pos,
 	OpCode opcode
@@ -296,7 +308,7 @@ static void emit_variable_length(
 		length
 	);
 	check_instruction_limit(ts->cs);
-	add_instruction_pos(ts, pos, data[0]);
+	push_instruction_and_pos(ts, pos, data[0]);
 }
 
 static PC emit_0(
@@ -313,7 +325,7 @@ static PC emit_0(
 		&opcode
 	);
 	check_instruction_limit(ts->cs);
-	add_instruction_pos(ts, pos, opcode);
+	push_instruction_and_pos(ts, pos, opcode);
 	return pc;
 }
 
@@ -336,7 +348,7 @@ static PC emit_1(
 		2
 	);
 	check_instruction_limit(ts->cs);
-	add_instruction_pos(ts, pos, opcode);
+	push_instruction_and_pos(ts, pos, opcode);
 	return pc;
 }
 
@@ -360,7 +372,7 @@ static PC emit_2(
 		3
 	);
 	check_instruction_limit(ts->cs);
-	add_instruction_pos(ts, pos, opcode);
+	push_instruction_and_pos(ts, pos, opcode);
 	return pc;
 }
 
@@ -505,19 +517,19 @@ static int search_local_variable_in_function(Compiler* cs, IString* name) {
 
 static sno_Bool recursive_search_local_variable(
 	Compiler* cs,
-	IString* name,
+	Token name,
 	sno_Bool set
 ) {
 	if (cs->current_block->is_global) {
 		// If you've reached the global scope then stop searching
 		return sno_FALSE;
 	}
-	int id = search_local_variable_in_function(cs, name);
+	int id = search_local_variable_in_function(cs, name.info.string);
 	if (id >= 0) {
 		// Id 0 should always be the 'self' argument
 		sno_assert(id >= 1 && id < MAX_ACTIVE_LOCAL_VARS);
 		shift_sp(cs, set ? -1 : 1);
-		emit_1(cs->ts, NO_POS, OP_GET_LOCAL + set, (LocalSlot)id);
+		emit_1(cs->ts, name.pos, OP_GET_LOCAL + set, (LocalSlot)id);
 		return sno_TRUE;
 	} else {
 		if (
@@ -537,7 +549,7 @@ static sno_Bool recursive_search_local_variable(
 }
 
 static void identifier(Tokenizer* ts, Token name, sno_Bool set) {
-	if (!recursive_search_local_variable(ts->cs, name.info.string, set)) {
+	if (!recursive_search_local_variable(ts->cs, name, set)) {
 		// Nothing found so treat it like a global
 		shift_sp(ts->cs, set ? -1 : 1);
 		emit_2(
@@ -675,7 +687,7 @@ static void function_parameters(Tokenizer* ts) {
 
 static void function(Tokenizer* ts, IString* name) {
 	Compiler cs = { 0 };
-	init_function_compiler(ts, &cs, name);
+	init_function_compiler(ts, &cs, name, sno_FALSE);
 	function_parameters(ts);
 	sno_Bool last_stmt_is_return = brace_block(ts, sno_FALSE);
 	// There was a bug here!!!
@@ -827,13 +839,16 @@ static void table_constructor(Tokenizer* ts) {
 static void operand_primary(Tokenizer* ts) {
 	switch (ts->token.type) {
 	case TK_NONE: {
-		shift_sp(ts->cs, 1); emit_0(ts, NO_POS, OP_NONE);
+		shift_sp(ts->cs, 1);
+		emit_0(ts, NO_POS, OP_NONE);
 	} break;
 	case TK_TRUE: {
-		shift_sp(ts->cs, 1); emit_0(ts, NO_POS, OP_TRUE);
+		shift_sp(ts->cs, 1);
+		emit_0(ts, NO_POS, OP_TRUE);
 	} break;
 	case TK_FALSE: {
-		shift_sp(ts->cs, 1); emit_0(ts, NO_POS, OP_FALSE);
+		shift_sp(ts->cs, 1);
+		emit_0(ts, NO_POS, OP_FALSE);
 	} break;
 	case TK_NUMBER: {
 		emit_number(ts, ts->token.info.number);
@@ -854,7 +869,8 @@ static void operand_primary(Tokenizer* ts) {
 				"No self parameter specified"
 			);
 		}
-		shift_sp(ts->cs, 1); emit_1(ts, NO_POS, OP_GET_LOCAL, 0);
+		shift_sp(ts->cs, 1);
+		emit_1(ts, ts->token.pos, OP_GET_LOCAL, 0);
 	} break;
 	case TK_FUNCTION: {
 		read_next_token(ts);
@@ -1278,16 +1294,16 @@ static void for_statement(Tokenizer* ts) {
 	);
 	if (is_numeric_for_loop) {
 		shift_sp(ts->cs, -1);
-		emit_1(ts, NO_POS, OP_SET_LOCAL, iter_local_id);
+		emit_1(ts, iter1.pos, OP_SET_LOCAL, iter_local_id);
 	} else {
 		if (iter2.type != 0) {
 			shift_sp(ts->cs, -2);
-			emit_1(ts, NO_POS, OP_SET_LOCAL, iter_local_id);
-			emit_1(ts, NO_POS, OP_SET_LOCAL, iter_local_id + 1);
+			emit_1(ts, iter2.pos, OP_SET_LOCAL, iter_local_id);
+			emit_1(ts, iter1.pos, OP_SET_LOCAL, iter_local_id + 1);
 		} else {
 			shift_sp(ts->cs, -2);
 			emit_0(ts, NO_POS, OP_POP);
-			emit_1(ts, NO_POS, OP_SET_LOCAL, iter_local_id);
+			emit_1(ts, iter1.pos, OP_SET_LOCAL, iter_local_id);
 		}
 	}
 	brace_block(ts, sno_TRUE);
@@ -1448,7 +1464,7 @@ static void declaration_statement(Tokenizer* ts) {
 			);
 		} else {
 			LocalSlot local_slot = try_declare_local_variable(ts, name_token);
-			emit_1(ts, NO_POS, OP_SET_LOCAL, local_slot);
+			emit_1(ts, name_token.pos, OP_SET_LOCAL, local_slot);
 		}
 	}
 }
@@ -1529,6 +1545,11 @@ static void multiple_assignment_statement(Tokenizer* ts) {
 	}
 }
 
+// In REPL mode, this may return true if the expression statement is the first
+// and only statement in the global scope, and it's an expression without any
+// assignment, or a simple call
+// Basically, if this returns true, then this is a REPL expression
+// Then it must be the only statement in the source code
 static void expression_statement(Tokenizer* ts) {
 	sno_assert_ptr(ts);
 	if (ts->next_token_is_comma) {
@@ -1541,16 +1562,18 @@ static void expression_statement(Tokenizer* ts) {
 	expression(ts);
 	OpCode last_op = ts->cs->instructions.buffer[ts->cs->last_instruction_pc];
 	if (last_op == OP_CALL) {
-		if (ts->token.type != TK_TERMINATOR || ts->token.type == TK_RBRACE) {
+		if (ts->token.type != TK_TERMINATOR && ts->token.type != TK_RBRACE) {
+			// This isn't necessary right?
+			// If a statement is just a call then that should be solved by the lhs check later?
 			syntax_error(
 				ts,
 				ts->prev_token.pos,
 				"Expected the call to be the last thing in this statement"
 			);
 		}
-		shift_sp(ts->cs, -1);
 		ts->cs->instructions.buffer[ts->cs->last_instruction_pc + 1] &=
 			0b00001111; // Set retc to 0
+		shift_sp(ts->cs, -1); // Remove the return value
 		return;
 	}
 	if (ts->token.type == TK_COMMA) {
@@ -1559,11 +1582,18 @@ static void expression_statement(Tokenizer* ts) {
 			"Multiple assignments only work on simple identifiers"
 		);
 	}
+
 	if (!token_is_assignment(ts->token.type)) {
-		syntax_error_at_cur_token(
-			ts,
-			"Expected an assignment"
-		);
+		if (ts->cs->is_repl) {
+			emit_0(ts, NO_POS, OP_POP);
+			shift_sp(ts->cs, -1);
+			return;
+		} else {
+			syntax_error_at_cur_token(
+				ts,
+				"Expected an assignment"
+			);
+		}
 	}
 	SourceCodePos assign_pos = ts->token.pos;
 	BinOp assign_op = ts->token.type - TK_ASSIGN - 1;
@@ -1642,6 +1672,7 @@ static void return_statement(Tokenizer* ts) {
 static sno_Bool statement(Tokenizer* ts) {
 	sno_assert_ptr(ts);
 
+	ts->cs->num_statements++;
 	switch (ts->token.type) {
 	case TK_IF:
 		if_statement(ts);
@@ -1696,10 +1727,12 @@ static sno_Bool block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global) {
 			break;
 		}
 		if (must_be_final) {
-			sno_assert(prev_stmt_pos != NO_POS);
+			sno_assert_msg(
+				prev_stmt_pos != NO_POS,
+				"The previous statement should obviously have a pos"
+			);
 			syntax_error(
-				ts, prev_stmt_pos,
-				"There is unreachable code after this statement"
+				ts, prev_stmt_pos, "There is unreachable code after this statement"
 			);
 		}
 		prev_stmt_pos = ts->token.pos;
@@ -1743,21 +1776,38 @@ static sno_Bool brace_block(Tokenizer* ts, sno_Bool is_loop) {
 
 
 
-static Bytecode* parse_global_scope(Tokenizer* ts) {
+static Bytecode* parse_global_scope(Tokenizer* ts, sno_Bool repl) {
 	sno_assert_ptr(ts);
 	read_first_token(ts);
 
 	Compiler cs = { 0 };
-	init_function_compiler(ts, &cs, ts->source_code_name);
+	init_function_compiler(ts, &cs, ts->source_code_name, repl);
 	
 	sno_Bool last_stmt_is_return = block(ts, sno_FALSE, sno_TRUE);
 	if (ts->token.type != TK_EOF) {
 		//sno_unreachable;
-		syntax_error(ts, 0, "Global scope ended early here");
+		syntax_error(
+			ts,
+			(uint32_t)(ts->source_code->length - 1),
+			"Global scope ended early here"
+		);
 	}
-	if (!last_stmt_is_return) {
+	if (!last_stmt_is_return && repl && cs.num_statements == 1) {
+		// This could be a REPL print statement
+		OpCode* last_op =
+			&ts->cs->instructions.buffer[ts->cs->last_instruction_pc];
+		if (*last_op == OP_CALL) {
+			*last_op = OP_REPL_CALL;
+			shift_sp(ts->cs, 16);
+		} else if (*last_op == OP_POP) {
+			*last_op = OP_REPL_HALT;
+		} else {
+			emit_1(ts, NO_POS, OP_RETURN, 0);
+		}
+	} else if (!last_stmt_is_return) {
 		emit_1(ts, NO_POS, OP_RETURN, 0);
 	}
+
 	Bytecode* bytecode = free_function_compiler(ts, &cs);
 
 	return bytecode;
@@ -1766,7 +1816,8 @@ static Bytecode* parse_global_scope(Tokenizer* ts) {
 Bytecode* compile_source_code(
 	sno_State* state,
 	IString* source_code_name,
-	IString* source_code
+	IString* source_code,
+	sno_Bool repl
 ) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(source_code_name);
@@ -1787,7 +1838,7 @@ Bytecode* compile_source_code(
 		ts.token_start = istring_chars(source_code);
 		ts.cs = NULL;
 
-		bytecode = parse_global_scope(&ts);
+		bytecode = parse_global_scope(&ts, repl);
 	} else {
 		success = sno_FALSE;
 	}

@@ -288,9 +288,9 @@ static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 	sno_check_argc_range(state, argc, 0, 2);
 	sno_Number range_min = 0;
 	sno_Number range_max = 1;
-	if (argc == 2) {
+	if (argc == 1) {
 		range_max = sno_get_number_arg(state, 1);
-	} else if (argc == 3) {
+	} else if (argc == 2) {
 		range_min = sno_get_number_arg(state, 1);
 		range_max = sno_get_number_arg(state, 2);
 	}

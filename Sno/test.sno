@@ -1,31 +1,7 @@
 
-function sum_evens(start, stop) {
-	var sum = 0
-	for i = start, stop {
-		if i % 2 == 0 {
-			sum += i
-		}
-	}
-	return sum
+function sq(n) {
+	return n * n
 }
 
-function array_to_table(array) {
-	var table = {}
-	for item in array {
-		table[item] = item
-	}
-	return table
-}
-
-
-
-var numbers = []
-for i = 0, 20 {
-	numbers.push(i)
-}
-
-for i = 0, 10 {
-	numbers = array_to_table(numbers).values()
-	print(numbers)
-}
-
+function greet() { print("Hello") }
+greet()

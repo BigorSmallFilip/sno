@@ -215,6 +215,7 @@
     <Text Include="todofeatures.txt" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="array_to_table.sno" />
     <None Include="mathtest.sno" />
     <None Include="random.sno" />
     <None Include="stringtest.sno" />

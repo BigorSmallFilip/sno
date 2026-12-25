@@ -187,6 +187,8 @@ typedef struct Compiler {
 	size_t current_block_depth;
 	PC last_instruction_pc;
 	sno_Bool has_self_parameter;
+	sno_Bool is_repl;
+	uint32_t num_statements;
 	LocalSlot num_active_local_slots;
 	LocalSlot max_active_local_slots;
 	uint32_t current_stack_idx; // Does not include locals
@@ -197,7 +199,8 @@ typedef struct Compiler {
 Bytecode* compile_source_code(
 	sno_State* state,
 	struct IString* source_code_name,
-	struct IString* source_code
+	struct IString* source_code,
+	sno_Bool repl
 );
 
 

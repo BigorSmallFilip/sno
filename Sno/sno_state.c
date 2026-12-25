@@ -755,7 +755,8 @@ sno_API sno_Bool sno_compile(sno_State* state) {
 	Bytecode* bytecode = compile_source_code(
 		state,
 		state->stack_top[-2].u.string,
-		state->stack_top[-1].u.string
+		state->stack_top[-1].u.string,
+		sno_FALSE
 	);
 	// Remove two string args, push one return value
 	state->stack_top += (-2) + (1);
@@ -787,7 +788,8 @@ sno_API void sno_run_file(
 	Bytecode* bytecode = compile_source_code(
 		state,
 		create_istring(state, path, path_length),
-		source_code
+		source_code,
+		sno_FALSE
 	);
 	if (!bytecode) {
 		sno_print_error_message(state);
@@ -800,7 +802,7 @@ sno_API void sno_run_file(
 }
 
 sno_API sno_Bool sno_run_string(
-	sno_State* state,
+	sno_State* state, sno_Bool repl_mode,
 	const char* const name, size_t name_length,
 	const char* const code, size_t code_length
 ) {
@@ -810,7 +812,8 @@ sno_API sno_Bool sno_run_string(
 	Bytecode* bytecode = compile_source_code(
 		state,
 		create_istring(state, name, name_length),
-		create_istring(state, code, code_length)
+		create_istring(state, code, code_length),
+		repl_mode
 	);
 	if (!bytecode) {
 		return sno_FALSE;
@@ -1129,7 +1132,9 @@ sno_API void sno_run_test_thing(sno_State* state) {
 		return;
 	}
 
-	Bytecode* bytecode = compile_source_code(state, path, source_code);
+	Bytecode* bytecode = compile_source_code(
+		state, path, source_code, sno_FALSE
+	);
 	if (!bytecode) {
 		sno_print_error_message(state);
 		sno_clear_error(state);

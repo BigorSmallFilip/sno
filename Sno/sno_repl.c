@@ -22,7 +22,7 @@ sno_API void sno_enter_repl(sno_State* state) {
 		}
 		//printf("%.*s\n", (unsigned int)length, buffer);
 		sno_Bool success = sno_run_string(
-			state,
+			state, sno_TRUE,
 			sno_string_comma_length("repl"),
 			buffer,
 			length

@@ -336,7 +336,7 @@ sno_API void sno_run_file(
 	size_t path_length
 );
 sno_API sno_Bool sno_run_string(
-	sno_State* state,
+	sno_State* state, sno_Bool repl_mode,
 	const char* const name, size_t name_length,
 	const char* const code, size_t code_length
 );

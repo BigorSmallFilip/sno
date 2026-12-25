@@ -27,8 +27,8 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 1, 2,  0, "CONCAT_ARRAY" },
 	{ 1, 1,  1, "NEW_TABLE" },
 	{ 1, 2,  0, "CONCAT_TABLE" },
-	{ 0, 2,  1, "GET_LOCAL" },
-	{ 0, 2, -1, "SET_LOCAL" },
+	{ 1, 2,  1, "GET_LOCAL" },
+	{ 1, 2, -1, "SET_LOCAL" },
 	{ 1, 3,  1, "GET_GLOBAL" },
 	{ 1, 3, -1, "SET_GLOBAL" },
 	{ 1, 3,  0, "GET_FIELD" },
@@ -73,6 +73,8 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 3, -2, "END_CONTAINER_FOR_LOOP" },
 	{ 1, 2, -1, "CALL" },
 	{ 0, 2,  0, "RETURN" },
+	{ 0, 1, -1, "REPL_HALT" },
+	{ 1, 1, -1, "REPL_CALL" },
 };
 
 
@@ -1346,6 +1348,9 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		Value key;
 		key.type = VT_STRING;
 		key.u.string = string_const;
+		if (sno_unlikely(bytecode->is_repl)) {
+			table_set_or_add_key(state, state->globals, key, *sp);
+		}
 		if (!table_set_key(state, state->globals, key, *sp)) {
 			vm_throw(state, pc,
 				"There is no declared variable named \"%.*s\"",
@@ -1801,8 +1806,38 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	}
 	VM_CASE(OP_RETURN) {
 		return READ_U8();
-		//READ_U8();
-		//break;
+	}
+
+	VM_CASE(OP_REPL_HALT) {
+		sp--;
+		print_value(*sp); putchar('\n');
+		return 0;
+	}
+	VM_CASE(OP_REPL_CALL) {
+		uint8_t argc_retc = READ_U8();
+		uint8_t call_argc = argc_retc & 0x0F;
+		Value* func_value = sp - (call_argc + 2);
+		if (
+			func_value->type != VT_BYTECODE &&
+			func_value->type != VT_FOREIGN_FUNCTION
+			) {
+			vm_throw(state, pc,
+				"Tried to perform a call on %s",
+				get_value_type_noun_phrase(func_value->type)
+			);
+		}
+		uint8_t retc = state_call(state, call_argc, 16, (uint8_t*)pc);
+		sp -= 16;
+		if (retc > 0) {
+			for (uint8_t i = 0; i < retc; i++) {
+				print_value(sp[i]);
+				if (i + 1 < retc) {
+					printf(", ");
+				}
+			}
+			putchar('\n');
+		}
+		return 0;
 	}
 		
 	default:

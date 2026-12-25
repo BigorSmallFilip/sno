@@ -107,7 +107,11 @@ enum {
 	OP_END_CONTAINER_FOR_LOOP, // 16-bit offset backward
 
 	OP_CALL, // 4-bit argc, 4-bit retc
-	OP_RETURN, // 8-bit retc
+	OP_RETURN, // 8-bit retc,
+
+	OP_REPL_HALT,
+	OP_REPL_CALL,
+
 	NUM_OPCODES,
 };
 typedef uint8_t OpCode;
@@ -145,6 +149,7 @@ typedef struct Bytecode {
 	ConstID num_bytecode_constants;
 	LocalID num_local_slots;
 	sno_Bool is_file_scope;
+	sno_Bool is_repl;
 	uint32_t stack_capacity_needed;
 	uint8_t* instructions;
 	SourceCodePos* instruction_positions;
