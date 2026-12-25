@@ -67,7 +67,7 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 3, -1, "JMP_IF_FALSE" },
 	{ 0, 3,  0, "JMP" },
 	{ 0, 3,  0, "JMP_BACK" },
-	{ 0, 3,  1, "START_NUMERIC_FOR_LOOP" },
+	{ 1, 3,  1, "START_NUMERIC_FOR_LOOP" },
 	{ 0, 3,  0, "END_NUMERIC_FOR_LOOP" },
 	{ 1, 3,  2, "START_CONTAINER_FOR_LOOP" },
 	{ 0, 3, -2, "END_CONTAINER_FOR_LOOP" },
@@ -1634,6 +1634,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 			stop->type != VT_NUMBER ||
 			step->type != VT_NUMBER
 		) {
+			pc -= 1;
 			vm_throw(
 				state, pc,
 				"For loop was given non number arguments"

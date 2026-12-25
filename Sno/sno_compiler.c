@@ -1286,7 +1286,7 @@ static void for_statement(Tokenizer* ts) {
 	shift_sp(ts->cs, is_numeric_for_loop ? 1 : 3);
 	PC start = emit_2(
 		ts,
-		is_numeric_for_loop ? NO_POS : for_pos,
+		for_pos,
 		is_numeric_for_loop ?
 			OP_START_NUMERIC_FOR_LOOP :
 			OP_START_CONTAINER_FOR_LOOP,
