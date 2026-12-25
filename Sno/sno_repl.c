@@ -7,7 +7,7 @@ sno_API void sno_enter_repl(sno_State* state) {
 	sno_assert_ptr(state);
 	printf(" === Sno interactive REPL ===\n");
 	while (1) {
-		printf(" > ");
+		printf("> ");
 		(void)fflush(stdout);
 		char buffer[sno_STACK_BUFFER_LENGTH];
 		fgets(buffer, sno_STACK_BUFFER_LENGTH, stdin);
@@ -21,7 +21,7 @@ sno_API void sno_enter_repl(sno_State* state) {
 			}
 		}
 		//printf("%.*s\n", (unsigned int)length, buffer);
-		sno_Bool success = sno_run_string_protected(
+		sno_Bool success = sno_run_string(
 			state,
 			sno_string_comma_length("repl"),
 			buffer,

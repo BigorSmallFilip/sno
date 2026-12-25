@@ -61,6 +61,25 @@ static uint8_t lib_core_print_bytecode(sno_State* state, uint8_t argc) {
 	set_retc(0);
 }
 
+static uint8_t lib_core_print_globals(sno_State* state, uint8_t argc) {
+	sno_assert_ptr(state);
+	sno_check_argc(state, argc, 0);
+	for (size_t i = 0; i < state->globals->capacity_mask + 1; i++) {
+		const TableEntry* entry = &state->globals->entries[i];
+		if (entry->key_type >= 0) {
+			sno_assert(entry->key_type == VT_STRING);
+			IString* name = entry->key_union.string;
+			Value value;
+			value.type = entry->value_type;
+			value.u = entry->value_union;
+			printf("%.*s = ", (unsigned int)name->length, istring_chars(name));
+			print_value(value);
+			putchar('\n');
+		}
+	}
+	set_retc(0);
+}
+
 static uint8_t lib_core_input(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
 	for (size_t i = 0; i < argc; i++) {
@@ -146,6 +165,7 @@ const sno_Library lib_core[] = {
 	sno_Fn(core, to_string),
 	sno_Fn(core, to_number),
 	sno_Fn(core, print_bytecode),
+	sno_Fn(core, print_globals),
 	sno_Fn(core, input),
 	sno_Fn(core, ord),
 	sno_Fn(core, chr),

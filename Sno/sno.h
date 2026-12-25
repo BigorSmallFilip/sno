@@ -340,13 +340,15 @@ sno_API sno_Bool sno_run_string(
 	const char* const name, size_t name_length,
 	const char* const code, size_t code_length
 );
-sno_API sno_Bool sno_run_string_protected(
-	sno_State* state,
-	const char* const name, size_t name_length,
-	const char* const code, size_t code_length
-);
 
-sno_API uint8_t sno_call(sno_State* state, uint8_t argc, uint8_t retc);
+sno_API uint8_t sno_call(
+	sno_State* state,
+	uint8_t argc, uint8_t retc
+);
+sno_API sno_Bool sno_call_protected(
+	sno_State* state,
+	uint8_t argc, uint8_t retc, uint8_t* out_retc
+);
 
 sno_API void sno_enter_repl(sno_State* state);
 //sno_API void sno_init_repl(sno_State* state);

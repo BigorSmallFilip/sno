@@ -295,6 +295,12 @@ static sno_no_return void vm_throw(
 	];
 	char msg[sno_STACK_BUFFER_LENGTH];
 	int length = 0;
+
+	length += snprintf(
+		msg + length,
+		sno_STACK_BUFFER_LENGTH - length,
+		sno_ANSI_RED "Runtime exception!\n"
+	);
 	length += sprint_call_stack(msg + length, sno_STACK_BUFFER_LENGTH - length, state);
 	length += (int)sprint_source_code_context(
 		msg + length,

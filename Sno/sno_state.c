@@ -602,7 +602,7 @@ int sprint_call_stack(
 				length += snprintf(
 					buffer + length,
 					sno_max(0, buffer_length - length),
-					"While running the file scope of \"%.*s\"\n",
+					"While running the global scope of \"%.*s\"\n",
 					(unsigned int)name->length,
 					istring_chars(name)
 				);
@@ -688,6 +688,12 @@ sno_API sno_no_return void sno_throw_runtime_error(
 	sno_assert_ptr(format);
 	char msg[sno_STACK_BUFFER_LENGTH];
 	int length = 0;
+
+	length += snprintf(
+		msg + length,
+		sno_STACK_BUFFER_LENGTH - length,
+		sno_ANSI_RED "Runtime exception!\n"
+	);
 
 	//print_stack(state);
 	length += sprint_call_stack(msg + length, sno_STACK_BUFFER_LENGTH - length, state);
@@ -812,36 +818,20 @@ sno_API sno_Bool sno_run_string(
 		sno_reserve_slots(state, 2);
 		set_bytecode(state->stack_base[0], bytecode);
 		set_none(state->stack_base[1]);
-		sno_call(state, 0, 0);
+		uint8_t unused = 0;
+		if (!sno_call_protected(state, 0, 0, &unused)) {
+			return sno_FALSE;
+		}
 		return sno_TRUE;
 	}
 }
 
-sno_API sno_Bool sno_run_string_protected(
+
+
+sno_API uint8_t sno_call(
 	sno_State* state,
-	const char* const name, size_t name_length,
-	const char* const code, size_t code_length
+	uint8_t argc, uint8_t retc
 ) {
-	sno_assert_ptr(state);
-	sno_assert_ptr(name);
-	sno_assert_ptr(code);
-
-	sno_Bool success = sno_TRUE;
-	ExceptionJump exception_jump;
-	exception_jump.prev = state->exception_jump;
-	state->exception_jump = &exception_jump;
-	if (setjmp(exception_jump.buf) == 0) {
-		success = sno_run_string(state, name, name_length, code, code_length);
-	} else {
-		success = sno_FALSE;
-	}
-	state->exception_jump = state->exception_jump->prev;
-	return success;
-}
-
-
-
-sno_API uint8_t sno_call(sno_State* state, uint8_t argc, uint8_t retc) {
 	sno_assert_ptr(state);
 	sno_assert(argc <= MAX_EXPR_PER_STMT);
 	sno_assert_msg(
@@ -849,6 +839,39 @@ sno_API uint8_t sno_call(sno_State* state, uint8_t argc, uint8_t retc) {
 		"Too many arguments underflowing the stack"
 	);
 	return state_call(state, argc, retc, NULL);
+}
+
+sno_API sno_Bool sno_call_protected(
+	sno_State* state,
+	uint8_t argc, uint8_t retc, uint8_t* out_retc
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(out_retc);
+	
+	unsigned int saved_stack_top =
+		(unsigned int)(state->stack_top - state->stack);
+	unsigned int saved_stack_base =
+		(unsigned int)(state->stack_base - state->stack);
+	size_t saved_call_stack_idx = state->call_stack.count;
+	sno_Bool success = sno_TRUE;
+	ExceptionJump exception_jump;
+	exception_jump.prev = state->exception_jump;
+	state->exception_jump = &exception_jump;
+	if (setjmp(exception_jump.buf) == 0) {
+		*out_retc = sno_call(state, argc, retc);
+	} else {
+		success = sno_FALSE;
+		// Restore stack and call stack
+		state->stack_top = state->stack + saved_stack_top;
+		state->stack_base = state->stack + saved_stack_base;
+		sno_assert_msg(
+			state->call_stack.count >= saved_call_stack_idx,
+			"This should never be able to increase the number of calls"
+		);
+		state->call_stack.count = saved_call_stack_idx;
+	}
+	state->exception_jump = state->exception_jump->prev;
+	return success;
 }
 
 uint8_t state_call(sno_State* state, uint8_t argc, uint8_t retc, uint8_t* pc) {
