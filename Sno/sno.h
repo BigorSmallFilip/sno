@@ -331,7 +331,7 @@ sno_API void sno_print_error_message(
 sno_API void sno_clear_error(sno_State* state);
 
 sno_API sno_Bool sno_compile(sno_State* state);
-sno_API void sno_run_file(
+sno_API sno_Bool sno_run_file(
 	sno_State* state,
 	const char* const path,
 	size_t path_length
