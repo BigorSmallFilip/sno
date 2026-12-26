@@ -978,11 +978,13 @@ invalid_types:
 	sp--;															  \
 	ValueType lhst = sp[-1].type;									  \
 	ValueType rhst = sp[0].type;									  \
-	if (lhst == rhst) {												  \
-		if (lhst == VT_NUMBER) {									  \
-            rhs_check(sp[0].u.number);								  \
-			sp[-1].u.number = func(sp[-1].u.number, sp[0].u.number);  \
-		} else if (value_type_is_linalg(lhst)) {					  \
+    if ((lhst == VT_NUMBER || lhst == VT_BOOL) &&					  \
+        (rhst == VT_NUMBER || rhst == VT_BOOL)						  \
+	) {																  \
+		rhs_check(sp[0].u.number);									  \
+		sp[-1].u.number = func(sp[-1].u.number, sp[0].u.number);	  \
+	} else if (lhst == rhst) {									      \
+		if (value_type_is_linalg(lhst)) {					          \
 			sno_Number* lhs = linalg_components(sp[-1].u.linalg);	  \
 			sno_Number* rhs = linalg_components(sp[0].u.linalg);	  \
 			for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) { \
@@ -992,13 +994,19 @@ invalid_types:
 		} else {													  \
             invalid_arith_types(state, pc, BINOP_##name, lhst, rhst); \
 	    }															  \
-	} else if (rhst == VT_NUMBER && value_type_is_linalg(lhst)) {	  \
+	} else if (														  \
+        (rhst == VT_NUMBER || rhst == VT_BOOL) &&				      \
+		value_type_is_linalg(lhst)								      \
+	) {	  														      \
 		sno_Number* lhs = linalg_components(sp[-1].u.linalg);		  \
 		for (int i = 0; i < linalg_length[lhst - VT_VEC2]; i++) {	  \
 			rhs_check(sp[0].u.number);								  \
 			lhs[i] = func(lhs[i], sp[0].u.number);					  \
 		}															  \
-	} else if (lhst == VT_NUMBER && value_type_is_linalg(rhst)) {	  \
+	} else if (														  \
+        (lhst == VT_NUMBER || lhst == VT_BOOL) &&					  \
+	    value_type_is_linalg(rhst)									  \
+	) {																  \
 		sno_Number* result = linalg_components(sp[0].u.linalg);		  \
 		for (int i = 0; i < linalg_length[rhst - VT_VEC2]; i++) {	  \
 			rhs_check(result[i]);								      \

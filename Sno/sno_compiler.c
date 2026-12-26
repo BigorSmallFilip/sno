@@ -1136,7 +1136,6 @@ static int closed_expression_list(
 	while (1) {
 		expression(ts);
 		if (ts->token.type == TK_COMMA) {
-			num_exprs++;
 			if (num_exprs > max_exprs) {
 				syntax_error_at_cur_token(
 					ts,
@@ -1147,6 +1146,8 @@ static int closed_expression_list(
 			if (ts->token.type == closing_token) {
 				break;
 			}
+			// What a simple fix huh?
+			num_exprs++;
 			continue;
 		} else if (ts->token.type == closing_token) {
 			break;
