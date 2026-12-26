@@ -983,6 +983,7 @@ invalid_types:
 	) {																  \
 		rhs_check(sp[0].u.number);									  \
 		sp[-1].u.number = func(sp[-1].u.number, sp[0].u.number);	  \
+        sp[-1].type = VT_NUMBER;									  \
 	} else if (lhst == rhst) {									      \
 		if (value_type_is_linalg(lhst)) {					          \
 			sno_Number* lhs = linalg_components(sp[-1].u.linalg);	  \
