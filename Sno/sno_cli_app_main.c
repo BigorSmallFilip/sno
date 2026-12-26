@@ -9,7 +9,7 @@
 static void print_help(void) {
 	printf(" === The Sno Scripting Language ===\n");
 	printf("Usage:\n");
-	printf("   -h   Print this table\n");
+	printf("   -h   Print this info\n");
 	printf("   -i   Enter interactive mode, optionally after running a file\n");
 	printf("        Run a file by inputting its path\n");
 }

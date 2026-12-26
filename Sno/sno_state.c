@@ -769,7 +769,7 @@ sno_API sno_Bool sno_compile(sno_State* state) {
 	return sno_TRUE;
 }
 
-sno_API void sno_run_file(
+sno_API sno_Bool sno_run_file(
 	sno_State* state,
 	const char* const path,
 	size_t path_length
@@ -792,13 +792,17 @@ sno_API void sno_run_file(
 		sno_FALSE
 	);
 	if (!bytecode) {
-		sno_print_error_message(state);
+		return sno_FALSE;
 	} else {
 		sno_reserve_slots(state, 2);
 		set_bytecode(state->stack_base[0], bytecode);
 		set_none(state->stack_base[1]);
-		sno_call(state, 0, 0);
+		uint8_t unused = 0;
+		if (!sno_call_protected(state, 0, 0, &unused)) {
+			return sno_FALSE;
+		}
 	}
+	return sno_TRUE;
 }
 
 sno_API sno_Bool sno_run_string(
@@ -825,8 +829,8 @@ sno_API sno_Bool sno_run_string(
 		if (!sno_call_protected(state, 0, 0, &unused)) {
 			return sno_FALSE;
 		}
-		return sno_TRUE;
 	}
+	return sno_TRUE;
 }
 
 
