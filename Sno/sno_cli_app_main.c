@@ -67,7 +67,9 @@ int main(int argc, char** argv) {
 	}
 	
 	if (file_to_run) {
-		sno_run_file(state, file_to_run, strlen(file_to_run));
+		if (!sno_run_file(state, file_to_run, strlen(file_to_run))) {
+			sno_print_error_message(state);
+		}
 	}
 	if (repl_flag) {
 		sno_enter_repl(state);

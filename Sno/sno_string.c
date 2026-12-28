@@ -68,7 +68,7 @@ static IString** find_string_set_entry(
 				return set_ptr;
 			}
 		}
-		index++;
+		index++; // Linear probing look at that
 		index &= string_set->capacity_mask;
 		if (index == start_index) {
 			break;

@@ -4,7 +4,7 @@
 #include "sno.h"
 #include "sno_mem.h"
 
-typedef enum ValueType {
+enum {
 	VT_NONE,
 	VT_BOOL,
 	VT_NUMBER,
@@ -23,7 +23,8 @@ typedef enum ValueType {
 	NUM_VALUE_TYPES,
 	VT_UNDEFINED = -1,
 	VT_TOMBSTONE = -2,
-} ValueType;
+};
+typedef int8_t ValueType;
 
 #define value_type_is_valid(type) \
 	((type) >= VT_NONE && (type) < NUM_VALUE_TYPES)
@@ -70,6 +71,18 @@ const char* const get_value_type_name(ValueType type);
 const char* const get_value_type_noun_phrase(ValueType type);
 sno_Bool value_eq(Value a, Value b);
 sno_Bool value_to_bool(Value value);
+
+
+
+// Maybe this would be better?
+typedef struct StringValue {
+	gc_object_header;
+	sno_Bool interned;
+	union {
+		struct IString* istring;
+		ByteDynArray dynarray;
+	} u;
+} StringValue;
 
 void number_to_buffer_string(
 	sno_State* state,

@@ -1,0 +1,35 @@
+
+function eratosthenes(limit) {
+    var is_primes = [false, false]
+    for i = 2, limit {
+        is_primes.push(true)
+    }
+    for m = 2, limit {
+        if is_primes[m] {
+            for i = m * 2, limit, m {
+                is_primes[i] = false
+            }
+        }
+    }
+    var primes = []
+    for i, is_prime in is_primes {
+        if is_prime {
+            primes.push(i)
+        }
+    }
+    return primes
+}
+
+
+
+const prime_limit = 1000
+var time_start = perftimer()
+var primes = eratosthenes(prime_limit)
+var duration = perftimer() - time_start
+
+/*for p in primes {
+    print(p)
+}*/
+
+print("The biggest prime less than \(prime_limit) is \(primes[primes.count - 1])")
+print("That took \(duration * 1000)ms to calculate")

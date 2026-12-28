@@ -961,7 +961,7 @@ static void operand_postfix(Tokenizer* ts) {
 		case TK_DOT: { // Field or method call
 			read_next_token(ts);
 			if (ts->token.type != TK_IDENTIFIER) {
-				syntax_error(ts, pos, "Missing closing bracket ']'");
+				syntax_error(ts, pos, "Expected a field");
 			}
 			ConstID name_const_id = add_string_constant(ts->cs, ts->token.info.string);
 			read_next_token(ts);
@@ -1379,7 +1379,7 @@ static void declaration_statement(Tokenizer* ts) {
 		if (num_declarations > MAX_EXPR_PER_STMT) {
 			syntax_error_at_cur_token(
 				ts,
-				"Expected a variable name"
+				"Too many declarations"
 			);
 		}
 		read_next_token(ts);

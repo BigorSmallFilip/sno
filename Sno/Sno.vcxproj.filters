@@ -138,5 +138,17 @@
     <None Include="array_to_table.sno">
       <Filter>Source Files\FunPrograms</Filter>
     </None>
+    <None Include="chess.sno">
+      <Filter>Source Files\FunPrograms</Filter>
+    </None>
+    <None Include="lettering.sno">
+      <Filter>Source Files\FunPrograms</Filter>
+    </None>
+    <None Include="prime.sno">
+      <Filter>Source Files\FunPrograms</Filter>
+    </None>
+    <None Include="person.sno">
+      <Filter>Source Files\FunPrograms</Filter>
+    </None>
   </ItemGroup>
 </Project>

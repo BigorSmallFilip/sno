@@ -216,7 +216,11 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="array_to_table.sno" />
+    <None Include="chess.sno" />
+    <None Include="lettering.sno" />
     <None Include="mathtest.sno" />
+    <None Include="person.sno" />
+    <None Include="prime.sno" />
     <None Include="random.sno" />
     <None Include="stringtest.sno" />
     <None Include="test.sno" />
