@@ -6,6 +6,7 @@ static uint8_t lib_table_insert(sno_State* state, uint8_t argc) {
 	sno_check_argc(state, argc, 2, 2);
 	check_arg_type(state, 0, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
+	check_table_mutable(state, table);
 	Value key = state->stack_base[1];
 	Value value = state->stack_base[2];
 	set_bool(state->stack_base[0], table_set_or_add_key(
@@ -72,6 +73,7 @@ static uint8_t lib_table_set_prototype(sno_State* state, uint8_t argc) {
 	check_arg_type(state, 0, VT_TABLE);
 	check_arg_type(state, 1, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
+	check_table_mutable(state, table);
 	sno_assert_msg(
 		table->prototype == NULL,
 		"You shouldn't be able to change a table's prototype"

@@ -19,7 +19,7 @@ static void print_number(sno_Number number) {
 
 static void print_array(Array* arr) {
 	sno_assert_ptr(arr);
-	printf("[");
+	printf("%s[", arr->is_const ? "const" : "");
 	for (size_t i = 0; i < arr->values.count; i++) {
 		print_value(arr->values.buffer[i]);
 		if (i < arr->values.count - 1) {
@@ -32,7 +32,7 @@ static void print_array(Array* arr) {
 static void print_table(Table* table) {
 	sno_assert_ptr(table);
 	sno_Bool first_entry = sno_TRUE;
-	printf("{");
+	printf("%s{", table->is_const ? "const" : "");
 	if (table->capacity_mask > 0) {
 		for (uint32_t i = 0; i < table->capacity_mask + 1; i++) {
 			TableEntry* entry = &table->entries[i];

@@ -1,6 +1,6 @@
 #include "sno_compiler.h"
 
-#define DEBUG_PRINT_PARSER
+//#define DEBUG_PRINT_PARSER
 
 DEFINE_GENERIC_DYN_ARRAY(SourceCodePos, SourceCodePos, pos);
 DEFINE_GENERIC_DYN_ARRAY(PC, PC, pc);
@@ -509,11 +509,18 @@ static void deactivate_local_variables(Compiler* cs, LocalSlot to_id) {
 	cs->num_active_local_slots = to_id;
 }
 
-static int search_local_variable_in_function(Compiler* cs, IString* name) {
+static int search_local_variable_in_function(
+	Compiler* cs, IString* name, sno_Bool set
+) {
 	sno_assert(cs->num_active_local_slots < MAX_ACTIVE_LOCAL_VARS);
 	for (int i = cs->num_active_local_slots - 1; i >= 1; i--) {
 		LocalVar* local = &cs->local_vars.buffer[cs->active_local_vars[i]];
 		if (local->name == name) {
+			if (set && local->is_const) {
+				syntax_error_at_cur_token(
+					cs->ts, "This variable was declared constant"
+				);
+			}
 			return i;
 		}
 	}
@@ -521,15 +528,13 @@ static int search_local_variable_in_function(Compiler* cs, IString* name) {
 }
 
 static sno_Bool recursive_search_local_variable(
-	Compiler* cs,
-	Token name,
-	sno_Bool set
+	Compiler* cs, Token name, sno_Bool set
 ) {
 	if (cs->current_block->is_global) {
 		// If you've reached the global scope then stop searching
 		return sno_FALSE;
 	}
-	int id = search_local_variable_in_function(cs, name.info.string);
+	int id = search_local_variable_in_function(cs, name.info.string, set);
 	if (id >= 0) {
 		// Id 0 should always be the 'self' argument
 		sno_assert(id >= 1 && id < MAX_ACTIVE_LOCAL_VARS);
@@ -657,6 +662,7 @@ static void parse_interpolated_string(Tokenizer* ts) {
 static void function_parameters(Tokenizer* ts) {
 	expect_token_and_skip(ts, TK_LPAREN, "Expected function parameters");
 	int num_parameters = 1;
+	sno_Bool is_const = sno_FALSE;
 	if (ts->token.type == TK_RPAREN) {
 		read_next_token(ts);
 		return;
@@ -665,10 +671,12 @@ static void function_parameters(Tokenizer* ts) {
 		syntax_error_at_cur_token(ts, "Expected a parameter");
 	}
 	if (ts->token.type == TK_CONST) {
+		is_const = sno_TRUE;
 		read_next_token(ts);
 	}
 	if (ts->token.type == TK_SELF) {
 		ts->cs->has_self_parameter = sno_TRUE;
+		ts->cs->self_parameter_is_const = is_const;
 		read_next_token(ts);
 	}
 	while (1) {
@@ -678,7 +686,6 @@ static void function_parameters(Tokenizer* ts) {
 		if (ts->token.type == TK_RPAREN) {
 			break;
 		}
-		sno_Bool is_const = sno_FALSE;
 		if (ts->token.type == TK_CONST) {
 			is_const = sno_TRUE;
 			read_next_token(ts);
@@ -686,6 +693,7 @@ static void function_parameters(Tokenizer* ts) {
 		expect_token(ts, TK_IDENTIFIER, "Expected a parameter");
 		try_declare_local_variable(ts, ts->token, is_const);
 		read_next_token(ts);
+		is_const = sno_FALSE;
 		num_parameters++;
 	}
 	sno_assert(ts->token.type == TK_RPAREN);
@@ -873,6 +881,9 @@ static void operand_primary(Tokenizer* ts, sno_Bool is_const) {
 		if (!ts->cs->has_self_parameter) {
 			syntax_error_at_cur_token(ts, "No self parameter specified");
 		}
+		if (ts->cs->self_parameter_is_const) {
+			syntax_error_at_cur_token(ts, "The self parameter is const");
+		}
 		shift_sp(ts->cs, 1);
 		emit_1(ts, ts->token.pos, OP_GET_LOCAL, 0);
 	} break;
@@ -882,7 +893,7 @@ static void operand_primary(Tokenizer* ts, sno_Bool is_const) {
 			ts,
 			create_istring(
 				ts->main_state,
-				sno_string_comma_length("<anonymous function>")
+				sno_string_comma_length("anonymous function")
 			)
 		);
 		return;
@@ -1675,10 +1686,23 @@ static void expression_statement(Tokenizer* ts) {
 		emit_0(ts, assign_pos, OP_ADD + (OpCode)assign_op);
 	}
 	// Put the last instruction back as a SET instruction
+	// Careful so as to not set a constant local variable
+	if (last_instruction[0] == OP_GET_LOCAL) {
+		LocalID id = ts->cs->active_local_vars[last_instruction[1]];
+		LocalVar* local_var = &ts->cs->local_vars.buffer[id];
+		if (local_var->is_const) {
+			syntax_error(ts, get_pos, "This variable was declared constant");
+		}
+	}
 	last_instruction[0]++;
 	const OpCodeInfo* set_op_info = &opcode_info[last_instruction[0]];
 	shift_sp(ts->cs, set_op_info->sp_shift);
-	emit_variable_length(ts, get_pos, last_instruction, set_op_info->length);
+	emit_variable_length(
+		ts,
+		set_op_info->has_pos ? get_pos : NO_POS,
+		last_instruction,
+		set_op_info->length
+	);
 }
 
 // return_stmt ::= 'return' expr_list_open

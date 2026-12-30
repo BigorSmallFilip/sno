@@ -175,6 +175,12 @@ sno_API sno_Bool sno_string_eq(
 
 
 
+sno_API sno_Bool sno_array_is_const(sno_State* state, unsigned int slot) {
+	sno_assert_ptr(state);
+	assert_valid_slot_and_type(slot, VT_ARRAY);
+	return state->stack_base[slot].u.arr->is_const;
+}
+
 sno_API size_t sno_array_length(sno_State* state, unsigned int slot) {
 	sno_assert_ptr(state);
 	assert_valid_slot_and_type(slot, VT_ARRAY);
@@ -205,8 +211,17 @@ sno_API void sno_array_set(
 	assert_valid_slot_and_type(array_slot, VT_ARRAY);
 	assert_valid_slot(item_slot);
 	Array* arr = state->stack_base[array_slot].u.arr;
+	sno_assert(!arr->is_const);
 	sno_assert(idx < arr->values.count);
 	array_set(state, arr, idx, state->stack_base[item_slot]);
+}
+
+
+
+sno_API sno_Bool sno_table_is_const(sno_State* state, unsigned int slot) {
+	sno_assert_ptr(state);
+	assert_valid_slot_and_type(slot, VT_TABLE);
+	return state->stack_base[slot].u.table->is_const;
 }
 
 sno_API size_t sno_table_length(sno_State* state, unsigned int slot) {
@@ -265,6 +280,7 @@ sno_API sno_Bool sno_table_set(
 	assert_valid_slot(key_slot);
 	assert_valid_slot(value_slot);
 	Table* table = state->stack_base[table_slot].u.table;
+	sno_assert(!table->is_const);
 	return table_set_or_add_key(
 		state,
 		table,
@@ -328,6 +344,22 @@ void check_arg_type(sno_State* state, uint32_t idx, ValueType type) {
 				get_value_type_noun_phrase(state->stack_base[idx].type)
 			);
 		}
+	}
+}
+
+void check_array_mutable(sno_State* state, Array* arr) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(arr);
+	if (arr->is_const) {
+		sno_throw_runtime_error(state, "Expected a mutable array");
+	}
+}
+
+void check_table_mutable(sno_State* state, Table* table) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(table);
+	if (table->is_const) {
+		sno_throw_runtime_error(state, "Expected a mutable table");
 	}
 }
 

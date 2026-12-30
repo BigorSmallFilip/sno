@@ -80,6 +80,8 @@ extern const sno_Library lib_table[];
 void ensure_stack_capacity(sno_State* state, uint32_t free_slots);
 
 void check_arg_type(sno_State* state, uint32_t idx, ValueType type);
+void check_array_mutable(sno_State* state, Array* arr);
+void check_table_mutable(sno_State* state, Table* table);
 #define set_retc(retc) state->stack_top = state->stack_base + retc; return retc
 
 // Returns true on success, false if the global already existed

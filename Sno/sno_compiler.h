@@ -187,6 +187,7 @@ typedef struct Compiler {
 	size_t current_block_depth;
 	PC last_instruction_pc;
 	sno_Bool has_self_parameter;
+	sno_Bool self_parameter_is_const;
 	sno_Bool is_repl;
 	uint32_t num_statements;
 	LocalSlot num_active_local_slots;

@@ -285,6 +285,7 @@ sno_API sno_Bool sno_string_eq(
 	size_t length
 );
 
+sno_API sno_Bool sno_array_is_const(sno_State* state, unsigned int slot);
 sno_API size_t sno_array_length(sno_State* state, unsigned int slot);
 sno_API void sno_array_get(
 	sno_State* state,
@@ -299,6 +300,7 @@ sno_API void sno_array_set(
 	size_t idx
 );
 
+sno_API sno_Bool sno_table_is_const(sno_State* state, unsigned int slot);
 sno_API size_t sno_table_length(sno_State* state, unsigned int slot);
 sno_API sno_Bool sno_table_has(
 	sno_State* state,

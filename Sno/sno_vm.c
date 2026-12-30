@@ -623,6 +623,9 @@ static void set_field(
 		set_swizzle(state, pc, container, value, name);
 	} else if (container->type == VT_TABLE) {
 		Table* table = container->u.table;
+		if (table->is_const) {
+			vm_throw(state, pc, "Cannot mutate a const table");
+		}
 		Table* prototype = table->prototype;
 		if (!prototype) {
 			if (name == state->builtin_string_length) {
@@ -1121,10 +1124,16 @@ static void set_index(
 		set_index_istring(state, string, index, istring_chars(set_value)[0]);
 	} else if (container->type == VT_ARRAY) {
 		Array* arr = container->u.arr;
+		if (arr->is_const) {
+			vm_throw(state, pc, "Cannot mutate a const array");
+		}
 		size_t index = valid_int_index(state, pc, arr->values.count, key);
 		arr->values.buffer[index] = *value;
 	} else if (container->type == VT_TABLE) {
 		Table* table = container->u.table;
+		if (table->is_const) {
+			vm_throw(state, pc, "Cannot mutate a const table");
+		}
 		if (table->prototype) {
 			vm_throw(
 				state, pc, "Cannot index into a table with a prototype"

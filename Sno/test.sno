@@ -1,2 +1,4 @@
 
-const numbers = [1, 2, 3]
+function sq(const n) {
+	return n * n
+}
