@@ -24,8 +24,10 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 0, 3,  1, "BYTECODE" },
 	{ 1, 2,  1, "NEW_LINALG" },
 	{ 1, 1,  1, "NEW_ARRAY" },
+	{ 1, 1,  1, "NEW_CONST_ARRAY" },
 	{ 1, 2,  0, "CONCAT_ARRAY" },
 	{ 1, 1,  1, "NEW_TABLE" },
+	{ 1, 1,  1, "NEW_CONST_TABLE" },
 	{ 1, 2,  0, "CONCAT_TABLE" },
 	{ 1, 2,  1, "GET_LOCAL" },
 	{ 1, 2, -1, "SET_LOCAL" },
@@ -36,6 +38,7 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 1, 1, -1, "GET_INDEX" },
 	{ 1, 1, -3, "SET_INDEX" },
 	{ 1, 3, -1, "SET_NEW_GLOBAL" },
+	{ 1, 3, -1, "SET_NEW_GLOBAL_CONST" },
 	{ 1, 3,  1, "GET_METHOD" },
 	{ 0, 1, -1, "POP" },
 	{ 0, 1,  1, "COPY_1" },
@@ -163,6 +166,7 @@ static void print_instructions(const Bytecode* bytecode) {
 		case OP_GET_FIELD:
 		case OP_SET_FIELD:
 		case OP_SET_NEW_GLOBAL:
+		case OP_SET_NEW_CONST_GLOBAL:
 		case OP_GET_METHOD: {
 			sno_assert(arg < bytecode->num_string_constants);
 			IString* name = bytecode->string_constants[arg];
@@ -947,6 +951,7 @@ static inline void binop(
 		return;
 	}
 invalid_types:
+	sno_assert(op >= BINOP_ADD && op <= BINOP_SHR);
 	vm_throw(
 		state, pc,
 		"Attempted to %s %s and %s",
@@ -1167,7 +1172,7 @@ static void set_index(
         opcode_info[op].name, \
         (unsigned int)(sp - state->stack) \
 	); \
-    printf(sno_ANSI_NORMAL)
+    printf(sno_ANSI_NORMAL "\n")
 #else
 #define VM_DEBUG_OP
 #endif
@@ -1273,8 +1278,11 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		sp++;
 		VM_DISPATCH();
 	}
-	VM_CASE(OP_NEW_ARRAY) {
+	VM_CASE(OP_NEW_ARRAY)
+	VM_CASE(OP_NEW_CONST_ARRAY) {
+		sno_Bool is_const = op == OP_NEW_CONST_ARRAY;
 		Array* arr = create_array(state);
+		arr->is_const = is_const;
 		sno_assert(arr);
 		sp->type = VT_ARRAY;
 		sp->u.arr = arr;
@@ -1291,8 +1299,11 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		sp -= count;
 		VM_DISPATCH();
 	}
-	VM_CASE(OP_NEW_TABLE) {
+	VM_CASE(OP_NEW_TABLE)
+	VM_CASE(OP_NEW_CONST_TABLE) {
+		sno_Bool is_const = op == OP_NEW_CONST_TABLE;
 		Table* table = create_table(state);
+		table->is_const = is_const;
 		sno_assert(table);
 		sp->type = VT_TABLE;
 		sp->u.table = table;
@@ -1336,10 +1347,7 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		VM_DISPATCH();
 	VM_CASE(OP_GET_GLOBAL) {
 		READ_STRING_CONST;
-		Value key;
-		key.type = VT_STRING;
-		key.u.string = string_const;
-		if (!table_get_key(state, state->globals, key, sp)) {
+		if (!get_global(state, string_const, sp)) {
 			vm_throw(state, pc,
 				"There is no declared variable named \"%.*s\"",
 				(unsigned int)string_const->length,
@@ -1355,18 +1363,26 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 	VM_CASE(OP_SET_GLOBAL) {
 		READ_STRING_CONST;
 		sp--;
-		Value key;
-		key.type = VT_STRING;
-		key.u.string = string_const;
+		int errcode;
 		if (sno_unlikely(bytecode->is_repl)) {
-			table_set_or_add_key(state, state->globals, key, *sp);
+			errcode = set_or_create_global(state, string_const, *sp, sno_FALSE);
+		} else {
+			errcode = set_global(state, string_const, *sp);
 		}
-		if (!table_set_key(state, state->globals, key, *sp)) {
-			vm_throw(state, pc,
-				"There is no declared variable named \"%.*s\"",
-				(unsigned int)string_const->length,
-				istring_chars(string_const)
-			);
+		if (sno_unlikely(errcode < 0)) {
+			if (errcode == -1) {
+				vm_throw(state, pc,
+					"The global variable \"%.*s\" is declared constant",
+					(unsigned int)string_const->length,
+					istring_chars(string_const)
+				);
+			} else if (errcode == -2) {
+				vm_throw(state, pc,
+					"There is no variable named \"%.*s\"",
+					(unsigned int)string_const->length,
+					istring_chars(string_const)
+				);
+			}
 		}
 		VM_DISPATCH();
 	}
@@ -1405,13 +1421,15 @@ uint8_t execute_bytecode(sno_State* state, uint8_t argc) {
 		set_index(state, pc, container, key, value);
 		VM_DISPATCH();
 	}
-	VM_CASE(OP_SET_NEW_GLOBAL) {
+	VM_CASE(OP_SET_NEW_GLOBAL)
+	VM_CASE(OP_SET_NEW_CONST_GLOBAL) {
+		sno_Bool is_const = op == OP_SET_NEW_CONST_GLOBAL;
 		READ_STRING_CONST;
 		sp--;
 		Value key;
 		key.type = VT_STRING;
 		key.u.string = string_const;
-		if (table_set_or_add_key(state, state->globals, key, *sp)) {
+		if (!create_new_global(state, string_const, *sp, is_const)) {
 			vm_throw(state, pc,
 				"A global variable named \"%.*s\" already exists",
 				(unsigned int)string_const->length,

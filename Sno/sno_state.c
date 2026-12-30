@@ -144,14 +144,14 @@ sno_API size_t sno_get_string(
 	sno_State* state,
 	unsigned int slot,
 	char* buffer,
-	size_t buffer_size
+	size_t buffer_length
 ) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(buffer);
 	assert_valid_slot_and_type(slot, VT_STRING);
-	sno_assert(buffer_size > 8);
+	sno_assert(buffer_length > 8);
 	IString* string = state->stack_base[slot].u.string;
-	size_t length_to_copy = sno_max(string->length, buffer_size - 1);
+	size_t length_to_copy = sno_max(string->length, buffer_length - 1);
 	memcpy(buffer, istring_chars(string), length_to_copy);
 	buffer[length_to_copy] = '\0';
 	return string->length;
@@ -175,10 +175,10 @@ sno_API sno_Bool sno_string_eq(
 
 
 
-sno_API size_t sno_array_count(sno_State* state, unsigned int array_slot) {
+sno_API size_t sno_array_length(sno_State* state, unsigned int slot) {
 	sno_assert_ptr(state);
-	assert_valid_slot_and_type(array_slot, VT_ARRAY);
-	return state->stack_base[array_slot].u.arr->values.count;
+	assert_valid_slot_and_type(slot, VT_ARRAY);
+	return state->stack_base[slot].u.arr->values.count;
 }
 
 sno_API void sno_array_get(
@@ -209,10 +209,10 @@ sno_API void sno_array_set(
 	array_set(state, arr, idx, state->stack_base[item_slot]);
 }
 
-sno_API size_t sno_table_count(sno_State* state, unsigned int table_slot) {
+sno_API size_t sno_table_length(sno_State* state, unsigned int slot) {
 	sno_assert_ptr(state);
-	assert_valid_slot_and_type(table_slot, VT_TABLE);
-	return state->stack_base[table_slot].u.arr->values.count;
+	assert_valid_slot_and_type(slot, VT_TABLE);
+	return state->stack_base[slot].u.arr->values.count;
 }
 
 sno_API sno_Bool sno_table_has(
@@ -331,17 +331,97 @@ void check_arg_type(sno_State* state, uint32_t idx, ValueType type) {
 	}
 }
 
-void create_new_global(sno_State* state, Value name, Value value) {
+
+
+sno_Bool create_new_global(
+	sno_State* state, IString* name, Value value, sno_Bool is_const
+) {
 	sno_assert_ptr(state);
-	sno_assert(name.type == VT_STRING);
-	if (table_set_or_add_key(state, state->globals, name, value)) {
-		sno_throw_runtime_error(
-			state,
-			"A global variable named \"%.*s\" already exists",
-			(unsigned int)name.u.string->length,
-			istring_chars(name.u.string)
-		);
+	sno_assert_ptr(name);
+	table_consider_increasing_capacity(state, state->globals);
+	Value key;
+	key.type = VT_STRING;
+	key.u.string = name;
+	TableEntry* entry = NULL;
+	if (table_find_entry(state->globals, key, &entry)) {
+		// The global already existed!
+		return sno_FALSE;
+	} else {
+		state->globals->count++;
+		entry->key_type = key.type;
+		entry->key_union = key.u;
+		entry->value_type = value.type;
+		entry->value_union = value.u;
+		entry->is_const = is_const;
+		return sno_TRUE;
 	}
+}
+
+int set_global(sno_State* state, IString* name, Value value) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(name);
+	Value key;
+	key.type = VT_STRING;
+	key.u.string = name;
+	TableEntry* entry = NULL;
+	if (table_find_entry(state->globals, key, &entry)) {
+		// The global exists
+		if (entry->is_const) {
+			// But it was const!
+			return -1;
+		}
+		sno_assert(entry->key_type == key.type);
+		sno_assert(entry->key_type == VT_STRING);
+		sno_assert(entry->key_union.string == key.u.string);
+		entry->value_type = value.type;
+		entry->value_union = value.u;
+		return 0;
+	} else {
+		return -2;
+	}
+}
+
+int set_or_create_global(
+	sno_State* state, IString* name, Value value, sno_Bool is_const
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(name);
+	table_consider_increasing_capacity(state, state->globals);
+	Value key;
+	key.type = VT_STRING;
+	key.u.string = name;
+	TableEntry* entry = NULL;
+	if (table_find_entry(state->globals, key, &entry)) {
+		// The global exists
+		if (entry->is_const) {
+			// But it was const!
+			return -1;
+		}
+		sno_assert(entry->key_type == key.type);
+		sno_assert(entry->key_type == VT_STRING);
+		sno_assert(entry->key_union.string == key.u.string);
+		entry->value_type = value.type;
+		entry->value_union = value.u;
+		return 0;
+	} else {
+		state->globals->count++;
+		entry->key_type = key.type;
+		entry->key_union = key.u;
+		entry->value_type = value.type;
+		entry->value_union = value.u;
+		entry->is_const = is_const;
+		return 0;
+	}
+}
+
+sno_Bool get_global(sno_State* state, IString* name, Value* out_value) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(name);
+	sno_assert_ptr(out_value);
+	Value key;
+	key.type = VT_STRING;
+	key.u.string = name;
+	return table_get_key(state, state->globals, key, out_value);
 }
 
 void print_stack(sno_State* state) {
@@ -760,11 +840,8 @@ sno_API void sno_load_library_into_global_scope(
 			lib_func->name,
 			lib_func->name_length
 		);
-		Value key;
-		key.type = VT_STRING;
-		key.u.string = name;
 		Value v = create_foreign_function(state, lib_func, name);
-		create_new_global(state, key, v);
+		create_new_global(state, name, v, sno_TRUE);
 		i++;
 	}
 	return;
@@ -813,13 +890,15 @@ sno_API void sno_load_library_into_table(sno_State* state, const sno_Library* li
 
 static void load_builtin_consts(sno_State* state) {
 	sno_assert_ptr(state);
-	Value name;
-	name.type = VT_STRING;
-	name.u.string = create_istring(state, sno_string_comma_length("PI"));
 	Value value;
 	value.type = VT_NUMBER;
 	value.u.number = M_PI;
-	create_new_global(state, name, value);
+	create_new_global(
+		state,
+		create_istring(state, sno_string_comma_length("PI")),
+		value,
+		sno_TRUE
+	);
 }
 
 

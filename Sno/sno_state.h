@@ -82,7 +82,20 @@ void ensure_stack_capacity(sno_State* state, uint32_t free_slots);
 void check_arg_type(sno_State* state, uint32_t idx, ValueType type);
 #define set_retc(retc) state->stack_top = state->stack_base + retc; return retc
 
-void create_new_global(sno_State* state, Value name, Value value);
+// Returns true on success, false if the global already existed
+sno_Bool create_new_global(
+	sno_State* state, IString* name, Value value, sno_Bool is_const
+);
+// Returns 0 if everything went okay.
+// -1 if it was const.
+// -2 if the global was missing.
+int set_global(sno_State* state, IString* name, Value value);
+// Returns 0 if everything went okay.
+// -1 if it was const.
+int set_or_create_global(
+	sno_State* state, IString* name, Value value, sno_Bool is_const
+);
+sno_Bool get_global(sno_State* state, IString* name, Value* out_value);
 
 void print_stack(sno_State* state);
 int sprint_call_stack(

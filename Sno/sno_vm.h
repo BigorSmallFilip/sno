@@ -54,8 +54,10 @@ enum {
 	OP_BYTECODE,
 	OP_NEW_LINALG,
 	OP_NEW_ARRAY,
+	OP_NEW_CONST_ARRAY,
 	OP_CONCAT_ARRAY,
 	OP_NEW_TABLE,
+	OP_NEW_CONST_TABLE,
 	OP_CONCAT_TABLE,
 	OP_GET_LOCAL, // 8-bit LocalID
 	OP_SET_LOCAL, // 8-bit LocalID
@@ -66,6 +68,7 @@ enum {
 	OP_GET_INDEX, // imm
 	OP_SET_INDEX, // imm
 	OP_SET_NEW_GLOBAL, // 16-bit string ConstID
+	OP_SET_NEW_CONST_GLOBAL, // 16-bit string ConstID
 	OP_GET_METHOD, // 16-bit string ConstID
 
 	OP_POP,
@@ -134,6 +137,7 @@ typedef uint32_t PC; // Program counter
 typedef struct LocalVar {
 	struct IString* name;
 	LocalSlot slot;
+	sno_Bool is_const;
 	PC start_pc;
 	PC end_pc;
 } LocalVar;

@@ -65,6 +65,9 @@ int main(int argc, char** argv) {
 	if (file_to_run || repl_flag) {
 		state = sno_create_state();
 	}
+
+	//sno_run_file(state, sno_string_comma_length("mathtest.sno"));
+	//sno_run_file(state, sno_string_comma_length("person.sno"));
 	
 	if (file_to_run) {
 		if (!sno_run_file(state, file_to_run, strlen(file_to_run))) {

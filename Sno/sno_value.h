@@ -117,6 +117,7 @@ DECLARE_GENERIC_DYN_ARRAY(Value, Value, value);
 
 typedef struct Array {
 	gc_object_header;
+	sno_Bool is_const;
 	ValueDynArray values;
 } Array;
 
@@ -137,6 +138,7 @@ sno_ISize array_index_of(const Array* arr, Value v);
 typedef struct TableEntry {
 	ValueType key_type;
 	ValueType value_type;
+	sno_Bool is_const; // Only used in the global variables table
 	ValueUnion key_union;
 	ValueUnion value_union;
 } TableEntry;
@@ -148,6 +150,7 @@ typedef struct TableEntry {
 
 typedef struct Table {
 	gc_object_header;
+	sno_Bool is_const;
 	uint32_t capacity_mask; // Capacity - 1 to be used as a bit mask
 	uint32_t count;
 	struct Table* prototype;
@@ -155,33 +158,19 @@ typedef struct Table {
 } Table;
 
 Table* create_table(struct sno_State* state);
+sno_Bool table_find_entry(Table* table, Value key, TableEntry** out_entry);
 sno_Bool table_set_key(
-	struct sno_State* state,
-	Table* table,
-	Value key,
-	Value value
+	struct sno_State* state, Table* table, Value key, Value value
 );
+void table_consider_increasing_capacity(sno_State* state, Table* table);
 sno_Bool table_set_or_add_key(
-	struct sno_State* state,
-	Table* table,
-	Value key,
-	Value value
+	struct sno_State* state, Table* table, Value key, Value value
 );
 sno_Bool table_get_key(
-	struct sno_State* state,
-	Table* table,
-	Value key,
-	Value* out_value
+	struct sno_State* state, Table* table, Value key, Value* out_value
 );
-sno_Bool table_has_key(
-	Table* table,
-	Value key
-);
-sno_Bool table_remove_key(
-	struct sno_State* state,
-	Table* table,
-	Value key
-);
+sno_Bool table_has_key(Table* table, Value key);
+sno_Bool table_remove_key(struct sno_State* state, Table* table, Value key);
 
 typedef struct ForeignFunction {
 	struct IString* name;

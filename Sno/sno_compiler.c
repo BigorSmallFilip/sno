@@ -191,7 +191,7 @@ static Bytecode* free_function_compiler(Tokenizer* ts, Compiler* cs) {
 
 
 static void expression(Tokenizer* ts);
-static int open_expression_list(Tokenizer* ts);
+static void expression_with_default_constness(Tokenizer* ts, sno_Bool is_const);
 static int closed_expression_list(
 	Tokenizer* ts,
 	TokenType closing_token,
@@ -454,10 +454,13 @@ static PC emit_string(
 
 
 
-static LocalSlot register_local_variable(Tokenizer* ts, IString* name) {
+static LocalSlot register_local_variable(
+	Tokenizer* ts, IString* name, sno_Bool is_const
+) {
 	LocalVar local;
 	local.name = name;
 	local.slot = ts->cs->num_active_local_slots;
+	local.is_const = is_const;
 	local.start_pc = (PC)ts->cs->instructions.count;
 	local.end_pc = 0;
 	local_var_dyn_array_push(ts->main_state, &ts->cs->local_vars, &local);
@@ -465,7 +468,9 @@ static LocalSlot register_local_variable(Tokenizer* ts, IString* name) {
 	return (LocalSlot)(ts->cs->local_vars.count - 1);
 }
 
-static LocalSlot try_declare_local_variable(Tokenizer* ts, Token token) {
+static LocalSlot try_declare_local_variable(
+	Tokenizer* ts, Token token, sno_Bool is_const
+) {
 	IString* name = token.info.string;
 	for (LocalSlot i = 1; i < ts->cs->num_active_local_slots; i++) {
 		LocalID local_id = ts->cs->active_local_vars[i];
@@ -487,7 +492,7 @@ static LocalSlot try_declare_local_variable(Tokenizer* ts, Token token) {
 			"This function has too many local variables."
 		);
 	}
-	LocalID local_id = register_local_variable(ts, name);
+	LocalID local_id = register_local_variable(ts, name, is_const);
 	ts->cs->active_local_vars[ts->cs->num_active_local_slots] = local_id;
 	ts->cs->num_active_local_slots++;
 	if (ts->cs->num_active_local_slots > ts->cs->max_active_local_slots) {
@@ -673,11 +678,13 @@ static void function_parameters(Tokenizer* ts) {
 		if (ts->token.type == TK_RPAREN) {
 			break;
 		}
+		sno_Bool is_const = sno_FALSE;
 		if (ts->token.type == TK_CONST) {
+			is_const = sno_TRUE;
 			read_next_token(ts);
 		}
 		expect_token(ts, TK_IDENTIFIER, "Expected a parameter");
-		try_declare_local_variable(ts, ts->token);
+		try_declare_local_variable(ts, ts->token, is_const);
 		read_next_token(ts);
 		num_parameters++;
 	}
@@ -725,11 +732,11 @@ static void linalg_constructor(Tokenizer* ts) {
 	emit_1(ts, pos, OP_NEW_LINALG, (uint8_t)((type << 5) | num_values));
 }
 
-static void array_constructor(Tokenizer* ts) {
+static void array_constructor(Tokenizer* ts, sno_Bool is_const) {
 	sno_assert_ptr(ts);
 	sno_assert(ts->token.type == TK_LBRACKET);
 	shift_sp(ts->cs, 1);
-	emit_0(ts, ts->token.pos, OP_NEW_ARRAY);
+	emit_0(ts, ts->token.pos, is_const ? OP_NEW_CONST_ARRAY : OP_NEW_ARRAY);
 	read_next_token(ts);
 	if (ts->token.type == TK_RBRACKET) {
 		read_next_token(ts);
@@ -737,7 +744,7 @@ static void array_constructor(Tokenizer* ts) {
 	}
 	int num_expressions = 0;
 	while (1) {
-		expression(ts);
+		expression_with_default_constness(ts, is_const);
 		num_expressions++;
 		sno_assert(num_expressions <= MAX_ARRAY_CONCATS);
 		if (num_expressions == MAX_ARRAY_CONCATS) {
@@ -770,7 +777,7 @@ static void array_constructor(Tokenizer* ts) {
 	read_next_token(ts);
 }
 
-static void table_constructor_item(Tokenizer* ts) {
+static void table_constructor_item(Tokenizer* ts, sno_Bool is_const) {
 	sno_assert_ptr(ts);
 	if (ts->token.type == TK_FUNCTION) {
 		read_next_token(ts);
@@ -787,20 +794,20 @@ static void table_constructor_item(Tokenizer* ts) {
 			identifier(ts, name_token, sno_FALSE);
 		} else {
 			expect_token_and_skip(ts, TK_COLON, "Expected a colon ':'");
-			expression(ts);
+			expression_with_default_constness(ts, is_const);
 		}
 	} else {
-		expression(ts);
+		expression_with_default_constness(ts, is_const);
 		expect_token_and_skip(ts, TK_COLON, "Expected a colon ':'");
-		expression(ts);
+		expression_with_default_constness(ts, is_const);
 	}
 }
 
-static void table_constructor(Tokenizer* ts) {
+static void table_constructor(Tokenizer* ts, sno_Bool is_const) {
 	sno_assert_ptr(ts);
 	sno_assert(ts->token.type == TK_LBRACE);
 	shift_sp(ts->cs, 1);
-	emit_0(ts, ts->token.pos, OP_NEW_TABLE);
+	emit_0(ts, ts->token.pos, is_const ? OP_NEW_CONST_TABLE : OP_NEW_TABLE);
 	read_next_token(ts);
 	if (ts->token.type == TK_RBRACE) {
 		read_next_token(ts);
@@ -808,7 +815,7 @@ static void table_constructor(Tokenizer* ts) {
 	}
 	int num_items = 0;
 	while (1) {
-		table_constructor_item(ts);
+		table_constructor_item(ts, is_const);
 		num_items++;
 		sno_assert(num_items <= MAX_TABLE_CONCATS);
 		if (num_items == MAX_TABLE_CONCATS) {
@@ -836,7 +843,7 @@ static void table_constructor(Tokenizer* ts) {
 	read_next_token(ts);
 }
 
-static void operand_primary(Tokenizer* ts) {
+static void operand_primary(Tokenizer* ts, sno_Bool is_const) {
 	switch (ts->token.type) {
 	case TK_NONE: {
 		shift_sp(ts->cs, 1);
@@ -864,10 +871,7 @@ static void operand_primary(Tokenizer* ts) {
 	} break;
 	case TK_SELF: {
 		if (!ts->cs->has_self_parameter) {
-			syntax_error_at_cur_token(
-				ts,
-				"No self parameter specified"
-			);
+			syntax_error_at_cur_token(ts, "No self parameter specified");
 		}
 		shift_sp(ts->cs, 1);
 		emit_1(ts, ts->token.pos, OP_GET_LOCAL, 0);
@@ -894,32 +898,40 @@ static void operand_primary(Tokenizer* ts) {
 		return;
 	};
 	case TK_LBRACKET: {
-		array_constructor(ts);
+		array_constructor(ts, is_const);
 		return;
 	};
 	case TK_LBRACE: {
-		table_constructor(ts);
+		table_constructor(ts, is_const);
 		return;
 	};
+	case TK_VAR:
+	case TK_CONST: {
+		is_const = ts->token.type == TK_CONST;
+		read_next_token(ts);
+		if (ts->token.type == TK_LBRACKET) {
+			array_constructor(ts, is_const);
+		} else if (ts->token.type == TK_LBRACKET) {
+			table_constructor(ts, is_const);
+		} else {
+			syntax_error_at_cur_token(
+				ts, "Expected an array or table constructor"
+			);
+		}
+		return;
+	}
 	case TK_LPAREN: {
 		SourceCodePos lparen_pos = ts->token.pos;
 		read_next_token(ts);
 		expression(ts);
 		if (ts->token.type != TK_RPAREN) {
-			syntax_error(
-				ts,
-				lparen_pos,
-				"Missing closing parenthesis"
-			);
+			syntax_error(ts, lparen_pos, "Missing closing parenthesis");
 		}
 		read_next_token(ts);
 		return;
 	}
 	default:
-		syntax_error_at_cur_token(
-			ts,
-			"Expected an operand"
-		);
+		syntax_error_at_cur_token(ts, "Expected an operand");
 		break;
 	}
 	read_next_token(ts);
@@ -985,8 +997,8 @@ static void operand_postfix(Tokenizer* ts) {
 	}
 }
 
-static void operand(Tokenizer* ts) {
-	operand_primary(ts);
+static void operand(Tokenizer* ts, sno_Bool is_const) {
+	operand_primary(ts, is_const);
 	operand_postfix(ts);
 }
 
@@ -1042,18 +1054,17 @@ static const struct {
 #define UNOP_PRECEDENCE 8 // priority for unary operators
 
 static BinOp subexpression(
-	Tokenizer* ts,
-	unsigned int precedence
+	Tokenizer* ts, unsigned int precedence, sno_Bool is_const
 ) {
 	UnOp unop = get_unop(ts->token.type);
 	if (unop != NOT_UNOP) {
 		// Unary op
 		SourceCodePos unop_pos = ts->token.pos;
 		read_next_token(ts);
-		subexpression(ts, UNOP_PRECEDENCE);
+		subexpression(ts, UNOP_PRECEDENCE, is_const);
 		emit_0(ts, unop_pos, (OpCode)(OP_TO_BOOL_LNOT + unop - UNOP_LNOT));
 	} else {
-		operand(ts);
+		operand(ts, is_const);
 	}
 	BinOp binop = get_binop(ts->token.type);
 	while (binop != NOT_BINOP && operator_precedence[binop].left > precedence) {
@@ -1070,20 +1081,20 @@ static BinOp subexpression(
 			// The code generator assumes the jump is not taken
 			// to keep track of the stack pointer
 			shift_sp(ts->cs, -1);
-			next_binop = subexpression(ts, operator_precedence[binop].right);
+			next_binop = subexpression(
+				ts, operator_precedence[binop].right, is_const
+			);
 			PC jump_to = emit_0(ts, NO_POS, OP_TO_BOOL);
 			if (jump_to - jump_from > UINT16_MAX) {
-				syntax_error(
-					ts,
-					binop_pos,
-					"Jumps too far"
-				);
+				syntax_error(ts, binop_pos, "Jumps too far");
 			}
 			uint16_t offset = (uint16_t)(jump_to - jump_from);
 			ts->cs->instructions.buffer[jump_from + 1] = offset & 0xFF;
 			ts->cs->instructions.buffer[jump_from + 2] = offset >> 8;
 		} else {
-			next_binop = subexpression(ts, operator_precedence[binop].right);
+			next_binop = subexpression(
+				ts, operator_precedence[binop].right, is_const
+			);
 			shift_sp(ts->cs, -1);
 			emit_0(
 				ts,
@@ -1098,14 +1109,19 @@ static BinOp subexpression(
 
 static void expression(Tokenizer* ts) {
 	sno_assert_ptr(ts);
-	subexpression(ts, 0);
+	subexpression(ts, 0, sno_FALSE);
 }
 
-static int open_expression_list(Tokenizer* ts) {
+static void expression_with_default_constness(Tokenizer* ts, sno_Bool is_const) {
+	sno_assert_ptr(ts);
+	subexpression(ts, 0, is_const);
+}
+
+static int open_expression_list(Tokenizer* ts, sno_Bool is_const) {
 	sno_assert_ptr(ts);
 	int num_expressions = 1;
 	while (1) {
-		expression(ts);
+		expression_with_default_constness(ts, is_const);
 		if (ts->token.type == TK_TERMINATOR || ts->token.type == TK_RBRACE) {
 			break;
 		} else if (ts->token.type == TK_COMMA) {
@@ -1226,13 +1242,23 @@ static void while_statement(Tokenizer* ts) {
 static void for_statement(Tokenizer* ts) {
 	sno_Bool is_numeric_for_loop = sno_TRUE;
 	SourceCodePos for_pos = ts->token.pos;
-	read_next_token(ts);
+	read_next_token(ts); // Skip 'for'
+	sno_Bool iter1_is_const = sno_FALSE;
+	if (ts->token.type == TK_CONST) {
+		iter1_is_const = sno_TRUE;
+		read_next_token(ts);
+	}
 	expect_token(ts, TK_IDENTIFIER, "Expected for loop variable");
 	Token iter1 = ts->token;
 	read_next_token(ts);
 	Token iter2 = { 0 };
+	sno_Bool iter2_is_const = sno_FALSE;
 	if (ts->token.type == TK_COMMA) {
-		read_next_token(ts);
+		read_next_token(ts); // Skip ','
+		if (ts->token.type == TK_CONST) {
+			iter2_is_const = sno_TRUE;
+			read_next_token(ts);
+		}
 		expect_token(ts, TK_IDENTIFIER, "Expected for loop variable");
 		iter2 = ts->token;
 		read_next_token(ts);
@@ -1279,9 +1305,11 @@ static void for_statement(Tokenizer* ts) {
 		);
 	}
 
-	LocalSlot iter_local_id = try_declare_local_variable(ts, iter1);
+	LocalSlot iter_local_id = try_declare_local_variable(
+		ts, iter1, iter1_is_const
+	);
 	if (iter2.type != 0) {
-		try_declare_local_variable(ts, iter2);
+		try_declare_local_variable(ts, iter2, iter2_is_const);
 	}
 
 	shift_sp(ts->cs, is_numeric_for_loop ? 1 : 3);
@@ -1423,7 +1451,7 @@ static void declaration_statement(Tokenizer* ts) {
 			num_declarations <= MAX_EXPR_PER_STMT
 		);
 		sno_assert(ts->prev_token.type == TK_ASSIGN);
-		int num_expressions = open_expression_list(ts);
+		int num_expressions = open_expression_list(ts, is_const);
 		if (num_expressions > (int)num_declarations) {
 			syntax_error(
 				ts,
@@ -1460,11 +1488,13 @@ static void declaration_statement(Tokenizer* ts) {
 			emit_2(
 				ts,
 				name_token.pos,
-				OP_SET_NEW_GLOBAL,
+				is_consts[i] ? OP_SET_NEW_CONST_GLOBAL : OP_SET_NEW_GLOBAL,
 				add_string_constant(ts->cs, name_token.info.string)
 			);
 		} else {
-			LocalSlot local_slot = try_declare_local_variable(ts, name_token);
+			LocalSlot local_slot = try_declare_local_variable(
+				ts, name_token, is_consts[i]
+			);
 			emit_1(ts, name_token.pos, OP_SET_LOCAL, local_slot);
 		}
 	}
@@ -1521,7 +1551,7 @@ static void multiple_assignment_statement(Tokenizer* ts) {
 	}
 	sno_assert(ts->token.type == TK_ASSIGN);
 	read_next_token(ts);
-	int num_expressions = open_expression_list(ts);
+	int num_expressions = open_expression_list(ts, sno_FALSE);
 	if (num_expressions > num_identifiers) {
 		syntax_error(
 			ts,
@@ -1661,7 +1691,7 @@ static void return_statement(Tokenizer* ts) {
 		// No returns
 		num_returns = 0;
 	} else {
-		num_returns = open_expression_list(ts);
+		num_returns = open_expression_list(ts, sno_FALSE);
 	}
 	sno_assert(num_returns >= 0 && num_returns <= MAX_EXPR_PER_STMT);
 	shift_sp(ts->cs, -num_returns);

@@ -72,7 +72,12 @@ static uint8_t lib_core_print_globals(sno_State* state, uint8_t argc) {
 			Value value;
 			value.type = entry->value_type;
 			value.u = entry->value_union;
-			printf("%.*s = ", (unsigned int)name->length, istring_chars(name));
+			printf(
+				"%s %.*s = ",
+				entry->is_const ? "const" : "var",
+				(unsigned int)name->length,
+				istring_chars(name)
+			);
 			print_value(value);
 			putchar('\n');
 		}

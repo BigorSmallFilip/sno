@@ -199,6 +199,8 @@ typedef int32_t sno_NumberInt;
 #define sno_pow powf
 #endif
 
+
+
 #define sno_number_is_valid_u8(n) \
 	(((uint8_t)(n)  == (n)) && ((n) >= 0) && ((n) <= UINT8_MAX))
 #define sno_number_is_valid_i8(n) \
@@ -215,8 +217,6 @@ typedef int32_t sno_NumberInt;
 	(((uint64_t)(n) == (n)) && ((n) >= 0) && ((n) <= UINT64_MAX))
 #define sno_number_is_valid_i64(n) \
 	(((int64_t)(n)  == (n)) && ((n) >= INT64_MIN) && ((n) <= INT64_MAX))
-
-
 
 #define sno_is_power_of_2(n) (((n) & ((n) - 1)) == 0)
 
@@ -276,7 +276,7 @@ sno_API size_t sno_get_string(
 	sno_State* state,
 	unsigned int slot,
 	char* buffer,
-	size_t buffer_size
+	size_t buffer_length
 );
 sno_API sno_Bool sno_string_eq(
 	sno_State* state,
@@ -285,7 +285,7 @@ sno_API sno_Bool sno_string_eq(
 	size_t length
 );
 
-sno_API size_t sno_array_count(sno_State* state, unsigned int array_slot);
+sno_API size_t sno_array_length(sno_State* state, unsigned int slot);
 sno_API void sno_array_get(
 	sno_State* state,
 	unsigned int array_slot,
@@ -299,7 +299,7 @@ sno_API void sno_array_set(
 	size_t idx
 );
 
-sno_API size_t sno_table_count(sno_State* state, unsigned int table_slot);
+sno_API size_t sno_table_length(sno_State* state, unsigned int slot);
 sno_API sno_Bool sno_table_has(
 	sno_State* state,
 	unsigned int table_slot,

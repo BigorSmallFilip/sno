@@ -478,13 +478,6 @@ sno_ISize array_index_of(const Array* arr, Value v) {
 	return -1;
 }
 
-Table* create_table(sno_State* state) {
-	sno_assert_ptr(state);
-	Table* table = state_alloc(state, sizeof(Table));
-	memset(table, 0, sizeof(Table));
-	return table;
-}
-
 
 
 static inline Hash hash_bits(uint64_t hash) {
@@ -544,15 +537,19 @@ static sno_Bool value_union_equals(ValueUnion a, ValueUnion b, ValueType type) {
 #endif
 }
 
-static sno_Bool table_find_entry(
-	Table* table,
-	Value key,
-	TableEntry** out_entry
-) {
+Table* create_table(sno_State* state) {
+	sno_assert_ptr(state);
+	Table* table = state_alloc(state, sizeof(Table));
+	memset(table, 0, sizeof(Table));
+	return table;
+}
+
+sno_Bool table_find_entry(Table* table, Value key, TableEntry** out_entry) {
 	sno_assert_ptr(table);
 	sno_assert(sno_is_power_of_2(table->capacity_mask + 1));
 	sno_assert(table->capacity_mask + 1 >= TABLE_MIN_CAPACITY);
 	sno_assert(table->capacity_mask + 1 <= TABLE_MAX_CAPACITY);
+	sno_assert(value_type_is_valid(key.type));
 	sno_assert_ptr(out_entry);
 
 	Hash hash = hash_value(key);
@@ -561,28 +558,19 @@ static sno_Bool table_find_entry(
 	TableEntry* first_tombstone = NULL;
 	while (1) {
 		TableEntry* entry = &table->entries[index];
-		if (entry->key_type == VT_UNDEFINED) {
+		if (entry->key_type == key.type) {
+			if (value_union_equals(entry->key_union, key.u, entry->key_type)) {
+				*out_entry = entry;
+				return sno_TRUE;
+			}
+		} else if (entry->key_type == VT_UNDEFINED) {
 			if (first_tombstone) {
 				*out_entry = first_tombstone;
 			} else {
 				*out_entry = entry;
 			}
 			return sno_FALSE;
-		}
-		if (entry->key_type != VT_TOMBSTONE) {
-			if (entry->key_type == key.type) {
-				if (
-					value_union_equals(
-						entry->key_union,
-						key.u,
-						entry->key_type
-					)
-				) {
-					*out_entry = entry;
-					return sno_TRUE;
-				}
-			}
-		} else {
+		} else if (entry->key_type != VT_TOMBSTONE) {
 			if (first_tombstone == NULL) {
 				first_tombstone = entry;
 			}
@@ -679,10 +667,7 @@ static void resize_table(
 }
 
 sno_Bool table_set_key(
-	sno_State* state,
-	Table* table,
-	Value key,
-	Value value
+	sno_State* state, Table* table, Value key, Value value
 ) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(table);
@@ -700,12 +685,7 @@ sno_Bool table_set_key(
 	}
 }
 
-sno_Bool table_set_or_add_key(
-	sno_State* state,
-	Table* table,
-	Value key,
-	Value value
-) {
+void table_consider_increasing_capacity(sno_State* state, Table* table) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(table);
 	if (
@@ -722,6 +702,14 @@ sno_Bool table_set_or_add_key(
 		}
 		resize_table(state, table, new_capacity);
 	}
+}
+
+sno_Bool table_set_or_add_key(
+	sno_State* state, Table* table, Value key, Value value
+) {
+	sno_assert_ptr(state);
+	sno_assert_ptr(table);
+	table_consider_increasing_capacity(state, table);
 	if (!table_insert_entry(table, key, value)) {
 		table->count++;
 		return sno_FALSE;
@@ -730,10 +718,7 @@ sno_Bool table_set_or_add_key(
 }
 
 sno_Bool table_get_key(
-	sno_State* state,
-	Table* table,
-	Value key,
-	Value* out_value
+	sno_State* state, Table* table, Value key, Value* out_value
 ) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(table);
@@ -755,11 +740,7 @@ sno_Bool table_has_key(Table* table, Value key) {
 	return table_find_entry(table, key, &unused);
 }
 
-sno_Bool table_remove_key(
-	sno_State* state,
-	Table* table,
-	Value key
-) {
+sno_Bool table_remove_key(sno_State* state, Table* table, Value key) {
 	sno_assert_ptr(state);
 	sno_assert_ptr(table);
 	if (table->count == 0) {
