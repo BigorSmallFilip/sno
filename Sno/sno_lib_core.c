@@ -41,7 +41,7 @@ static uint8_t lib_core_to_string(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_to_number(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc_range(state, argc, 1, 2);
+	sno_check_argc(state, argc, 1, 2);
 	check_arg_type(state, 1, VT_STRING);
 	sno_Number base = 10;
 	if (argc == 2) {
@@ -55,7 +55,7 @@ static uint8_t lib_core_to_number(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_print_bytecode(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 1, VT_BYTECODE);
 	print_bytecode(state->stack_base[1].u.bytecode);
 	set_retc(0);
@@ -63,7 +63,7 @@ static uint8_t lib_core_print_bytecode(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_print_globals(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	for (size_t i = 0; i < state->globals->capacity_mask + 1; i++) {
 		const TableEntry* entry = &state->globals->entries[i];
 		if (entry->key_type >= 0) {
@@ -100,7 +100,7 @@ static uint8_t lib_core_input(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_ord(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 1, VT_STRING);
 	IString* string = state->stack_base[1].u.string;
 	if (string->length != 1) {
@@ -115,7 +115,7 @@ static uint8_t lib_core_ord(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_chr(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 1, VT_NUMBER);
 	sno_Number n = state->stack_base[1].u.number;
 	if (!sno_number_is_valid_u8(n)) {
@@ -132,7 +132,7 @@ static uint8_t lib_core_chr(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_typename(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	Value v = state->stack_base[1];
 	const char* const name = get_value_type_name(v.type);
 	set_string(state->stack_base[0], create_istring(state, name, strlen(name)));
@@ -141,14 +141,14 @@ static uint8_t lib_core_typename(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_core_perftimer(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	set_number(state->stack_base[0], perftimer());
 	set_retc(1);
 }
 
 static uint8_t lib_core_assert(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc_range(state, argc, 1, 2);
+	sno_check_argc(state, argc, 1, 2);
 	if (value_to_bool(state->stack_base[1])) {
 		set_retc(0);
 	} else {

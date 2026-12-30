@@ -5,20 +5,20 @@
 #define MATH_FUNC(name, func)                                           \
 static uint8_t lib_math_##name(sno_State* state, uint8_t argc) {	    \
 	sno_assert_ptr(state);											    \
-	sno_check_argc(state, argc, 1);									    \
+	sno_check_argc(state, argc, 1, 1);									\
 	set_number(state->stack_base[0], func(sno_get_number_arg(state, 1))); \
 	set_retc(1);													    \
 }
 
 static uint8_t lib_math_radians(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	set_number(state->stack_base[0], sno_get_number_arg(state, 1) / M_PI * 180.0);
 	set_retc(1);
 }
 static uint8_t lib_math_degrees(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	set_number(state->stack_base[0], sno_get_number_arg(state, 1) * M_PI / 180.0);
 	set_retc(1);
 }
@@ -37,7 +37,7 @@ MATH_FUNC(atanh, atanh)
 
 static uint8_t lib_math_sqrt(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	sno_Number n = sno_get_number_arg(state, 1);
 	if (n < 0) {
 		sno_throw_runtime_error(state, "Sqrt of a negative number %g", n);
@@ -48,7 +48,7 @@ static uint8_t lib_math_sqrt(sno_State* state, uint8_t argc) {
 MATH_FUNC(exp, exp)
 static uint8_t lib_math_log(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	sno_Number n = sno_get_number_arg(state, 1);
 	if (n < 0) {
 		sno_throw_runtime_error(state, "Log of a negative number %g", n);
@@ -58,7 +58,7 @@ static uint8_t lib_math_log(sno_State* state, uint8_t argc) {
 }
 static uint8_t lib_math_log2(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	sno_Number n = sno_get_number_arg(state, 1);
 	if (n < 0) {
 		sno_throw_runtime_error(state, "Log of a negative number %g", n);
@@ -70,7 +70,7 @@ static uint8_t lib_math_log2(sno_State* state, uint8_t argc) {
 MATH_FUNC(abs, fabs)
 static uint8_t lib_math_sign(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	sno_Number n = sno_get_number_arg(state, 1);
 	set_number(state->stack_base[0], n > 0 ? 1 : (n < 0 ? -1 : 0));
 	set_retc(1);
@@ -80,7 +80,7 @@ MATH_FUNC(ceil, ceil)
 MATH_FUNC(round, round)
 static uint8_t lib_math_fract(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	sno_Number n = sno_get_number_arg(state, 1);
 	set_number(state->stack_base[0], n - floor(n));
 	set_retc(1);
@@ -98,7 +98,7 @@ static uint8_t lib_math_fract(sno_State* state, uint8_t argc) {
 //}
 static uint8_t lib_math_min(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	set_number(
 		state->stack_base[0], 
 		fmin(sno_get_number_arg(state, 1), sno_get_number_arg(state, 2))
@@ -107,7 +107,7 @@ static uint8_t lib_math_min(sno_State* state, uint8_t argc) {
 }
 static uint8_t lib_math_max(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	set_number(
 		state->stack_base[0],
 		fmax(sno_get_number_arg(state, 1), sno_get_number_arg(state, 2))
@@ -116,7 +116,7 @@ static uint8_t lib_math_max(sno_State* state, uint8_t argc) {
 }
 static uint8_t lib_math_clamp(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 3);
+	sno_check_argc(state, argc, 3, 3);
 	sno_Number n = sno_get_number_arg(state, 1);
 	sno_Number min = sno_get_number_arg(state, 2);
 	sno_Number max = sno_get_number_arg(state, 3);
@@ -125,7 +125,7 @@ static uint8_t lib_math_clamp(sno_State* state, uint8_t argc) {
 }
 static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 3);
+	sno_check_argc(state, argc, 3, 3);
 	sno_Number a = sno_get_number_arg(state, 1);
 	sno_Number b = sno_get_number_arg(state, 2);
 	sno_Number t = sno_get_number_arg(state, 3);
@@ -135,13 +135,13 @@ static uint8_t lib_math_lerp(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_is_inf(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	set_bool(state->stack_base[0], isinf(sno_get_number_arg(state, 1)));
 	set_retc(1);
 }
 static uint8_t lib_math_is_nan(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	set_bool(state->stack_base[0], isnan(sno_get_number_arg(state, 1)));
 	set_retc(1);
 }
@@ -150,7 +150,7 @@ static uint8_t lib_math_is_nan(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_length(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	ValueType t = state->stack_base[1].type;
 	if (!(t >= VT_VEC2 && t <= VT_QUAT)) {
 		sno_throw_runtime_error(
@@ -172,7 +172,7 @@ static uint8_t lib_math_length(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_distance(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	ValueType lhst = state->stack_base[1].type;
 	ValueType rhst = state->stack_base[2].type;
 	if (lhst != rhst) {
@@ -200,7 +200,7 @@ static uint8_t lib_math_distance(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_dot(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	ValueType lhst = state->stack_base[1].type;
 	ValueType rhst = state->stack_base[2].type;
 	if (lhst != rhst) {
@@ -228,7 +228,7 @@ static uint8_t lib_math_dot(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_cross(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	ValueType lhst = state->stack_base[1].type;
 	ValueType rhst = state->stack_base[2].type;
 	if (lhst != rhst) {
@@ -258,7 +258,7 @@ static uint8_t lib_math_cross(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_inverse(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	ValueType t = state->stack_base[1].type;
 	if (!value_type_is_mat(t)) {
 		sno_throw_runtime_error(
@@ -285,7 +285,7 @@ static uint8_t lib_math_inverse(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_math_random(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc_range(state, argc, 0, 2);
+	sno_check_argc(state, argc, 0, 2);
 	sno_Number range_min = 0;
 	sno_Number range_max = 1;
 	if (argc == 1) {

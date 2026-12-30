@@ -3,7 +3,7 @@
 
 static uint8_t lib_array_push(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 0, VT_ARRAY);
 	Array* arr = state->stack_base[0].u.arr;
 	array_push(state, arr, state->stack_base[1]);
@@ -13,7 +13,7 @@ static uint8_t lib_array_push(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_array_pop(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_ARRAY);
 	Array* arr = state->stack_base[0].u.arr;
 	state->stack_top = state->stack_base + 1;
@@ -23,7 +23,7 @@ static uint8_t lib_array_pop(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_array_index_of(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 0, VT_ARRAY);
 	Array* arr = state->stack_base[0].u.arr;
 	Value v = state->stack_base[1];

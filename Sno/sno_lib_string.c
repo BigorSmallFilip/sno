@@ -3,7 +3,7 @@
 
 static uint8_t lib_string_to_upper(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_STRING);
 	IString* string = state->stack_base[0].u.string;
 	set_string(state->stack_base[0], istring_to_upper(state, string));
@@ -12,7 +12,7 @@ static uint8_t lib_string_to_upper(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_string_to_lower(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_STRING);
 	IString* string = state->stack_base[0].u.string;
 	set_string(state->stack_base[0], istring_to_lower(state, string));
@@ -20,7 +20,7 @@ static uint8_t lib_string_to_lower(sno_State* state, uint8_t argc) {
 }
 
 static uint8_t lib_string_is_upper(sno_State* state, uint8_t argc) {
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_STRING);
 	const IString* string = state->stack_base[0].u.string;
 	const char* chars = istring_chars(string);
@@ -36,7 +36,7 @@ static uint8_t lib_string_is_upper(sno_State* state, uint8_t argc) {
 }
 
 static uint8_t lib_string_is_lower(sno_State* state, uint8_t argc) {
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_STRING);
 	const IString* string = state->stack_base[0].u.string;
 	const char* chars = istring_chars(string);
@@ -53,7 +53,7 @@ static uint8_t lib_string_is_lower(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_string_split(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc_range(state, argc, 0, 1);
+	sno_check_argc(state, argc, 0, 1);
 	check_arg_type(state, 0, VT_STRING);
 	IString* string = state->stack_base[0].u.string;
 	IString* delimiter = NULL;
@@ -67,7 +67,7 @@ static uint8_t lib_string_split(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_string_trim(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_STRING);
 	IString* string = state->stack_base[0].u.string;
 	set_string(state->stack_base[0], istring_trim(state, string));

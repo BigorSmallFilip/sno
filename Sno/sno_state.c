@@ -116,212 +116,9 @@ sno_API void sno_reserve_slots(sno_State* state, unsigned int slots) {
 	sno_assert(state->stack_top - state->stack <= state->stack_capacity);
 }
 
-sno_API void sno_copy(sno_State* state, uint32_t idx_from, uint32_t idx_to) {
-	sno_assert_ptr(state);
-	sno_assert(idx_from < state->stack_top - state->stack_base);
-	sno_assert(idx_to < state->stack_top - state->stack_base);
-	sno_assert(idx_from != idx_to);
-	state->stack_base[idx_to] = state->stack_base[idx_from];
-}
-
-sno_API void sno_set_none(sno_State* state, unsigned int slot) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	state->stack_base[slot].type = VT_NONE;
-}
-
-sno_API void sno_set_bool(sno_State* state, unsigned int slot, sno_Bool b) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	state->stack_base[slot].type = VT_BOOL;
-	state->stack_base[slot].u.number = b ? NUMBER_TRUE : NUMBER_FALSE;
-}
-
-sno_API void sno_set_number(sno_State* state, unsigned int slot, sno_Number n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	state->stack_base[slot].type = VT_NUMBER;
-	state->stack_base[slot].u.number = n;
-}
-
-sno_API void sno_set_vec2(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_VEC2;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_VEC2);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 2
-	);
-}
-
-sno_API void sno_set_vec3(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_VEC3;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_VEC3);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 3
-	);
-}
-
-sno_API void sno_set_vec4(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_VEC4;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_VEC4);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_set_quat(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_QUAT;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_QUAT);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_set_mat2(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_MAT2;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_MAT2);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_set_mat3(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_MAT3;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_MAT3);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 9
-	);
-}
-
-sno_API void sno_set_mat4(sno_State* state, unsigned int slot, sno_Number* n) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert_ptr(n);
-	state->stack_base[slot].type = VT_MAT4;
-	state->stack_base[slot].u.linalg = create_linalg(state, VT_MAT4);
-	memcpy(
-		linalg_components(state->stack_base[slot].u.linalg),
-		n, sizeof(sno_Number) * 16
-	);
-}
-
-sno_API sno_Bool sno_get_bool(sno_State* state, unsigned int slot) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_BOOL);
-	return state->stack_top->u.number != 0;
-}
-
-sno_API sno_Number sno_get_number(sno_State* state, unsigned int slot) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_NUMBER);
-	return state->stack_top->u.number;
-}
-
-sno_API void sno_get_vec2(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_VEC2);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 2
-	);
-}
-
-sno_API void sno_get_vec3(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_VEC3);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 3
-	);
-}
-
-sno_API void sno_get_vec4(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_VEC4);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_get_quat(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_QUAT);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_get_mat2(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_MAT2);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 4
-	);
-}
-
-sno_API void sno_get_mat3(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_MAT3);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 9
-	);
-}
-
-sno_API void sno_get_mat4(sno_State* state, unsigned int slot, sno_Number* out) {
-	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_top[slot].type == VT_MAT4);
-	memcpy(
-		out,
-		linalg_components(state->stack_base[slot].u.linalg),
-		sizeof(sno_Number) * 16
-	);
-}
 
 
-
-sno_API void sno_create_string(
+sno_API void sno_set_string(
 	sno_State* state,
 	unsigned int slot,
 	const char* const string,
@@ -337,23 +134,21 @@ sno_API void sno_create_string(
 	);
 }
 
-sno_API sno_Bool sno_load_string_from_file(sno_State* state, unsigned int slot) {
+sno_API size_t sno_get_string_n(
+	sno_State* state,
+	unsigned int slot,
+	char* buffer,
+	size_t buffer_size
+) {
 	sno_assert_ptr(state);
-	assert_valid_slot(slot);
-	sno_assert(state->stack_base[slot].type == VT_STRING);
-	IString* path = state->stack_base[slot].u.string;
-	IString* string = load_istring_from_file(
-		state,
-		istring_chars(path),
-		path->length
-	);
-	if (!string) {
-		sno_set_none(state, slot);
-		return sno_FALSE;
-	} else {
-		state->stack_base[slot].u.string = string;
-		return sno_TRUE;
-	}
+	sno_assert_ptr(buffer);
+	assert_valid_slot_and_type(slot, VT_STRING);
+	sno_assert(buffer_size > 8);
+	IString* string = state->stack_base[slot].u.string;
+	size_t length_to_copy = sno_max(string->length, buffer_size - 1);
+	memcpy(buffer, istring_chars(string), length_to_copy);
+	buffer[length_to_copy] = '\0';
+	return string->length;
 }
 
 sno_API sno_Bool sno_check_string(
@@ -363,11 +158,9 @@ sno_API sno_Bool sno_check_string(
 	size_t length
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(slot);
 	sno_assert_ptr(string);
-	Value v = state->stack_base[slot];
-	sno_assert(v.type == VT_STRING);
-	IString* vstr = v.u.string;
+	assert_valid_slot_and_type(slot, VT_STRING);
+	IString* vstr = state->stack_base[slot].u.string;
 	if (vstr->length != length) {
 		return sno_FALSE;
 	}
@@ -378,8 +171,7 @@ sno_API sno_Bool sno_check_string(
 
 sno_API size_t sno_array_count(sno_State* state, unsigned int array_slot) {
 	sno_assert_ptr(state);
-	assert_valid_slot(array_slot);
-	sno_assert(state->stack_base[array_slot].type == VT_ARRAY);
+	assert_valid_slot_and_type(array_slot, VT_ARRAY);
 	return state->stack_base[array_slot].u.arr->values.count;
 }
 
@@ -390,9 +182,8 @@ sno_API void sno_array_get(
 	size_t idx
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(array_slot);
+	assert_valid_slot_and_type(array_slot, VT_ARRAY);
 	assert_valid_slot(result_slot);
-	sno_assert(state->stack_base[array_slot].type == VT_ARRAY);
 	Array* arr = state->stack_base[array_slot].u.arr;
 	sno_assert(idx < arr->values.count);
 	state->stack_base[result_slot] = array_get(state, arr, idx);
@@ -405,9 +196,8 @@ sno_API void sno_array_set(
 	size_t idx
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(array_slot);
+	assert_valid_slot_and_type(array_slot, VT_ARRAY);
 	assert_valid_slot(item_slot);
-	sno_assert(state->stack_base[array_slot].type == VT_ARRAY);
 	Array* arr = state->stack_base[array_slot].u.arr;
 	sno_assert(idx < arr->values.count);
 	array_set(state, arr, idx, state->stack_base[item_slot]);
@@ -415,8 +205,7 @@ sno_API void sno_array_set(
 
 sno_API size_t sno_table_count(sno_State* state, unsigned int table_slot) {
 	sno_assert_ptr(state);
-	assert_valid_slot(table_slot);
-	sno_assert(state->stack_base[table_slot].type == VT_TABLE);
+	assert_valid_slot_and_type(table_slot, VT_TABLE);
 	return state->stack_base[table_slot].u.arr->values.count;
 }
 
@@ -426,9 +215,8 @@ sno_API sno_Bool sno_table_has(
 	unsigned int key_slot
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(table_slot);
+	assert_valid_slot_and_type(table_slot, VT_TABLE);
 	assert_valid_slot(key_slot);
-	sno_assert(state->stack_base[table_slot].type == VT_TABLE);
 	Table* table = state->stack_base[table_slot].u.table;
 	return table_has_key(
 		table,
@@ -443,10 +231,9 @@ sno_API sno_Bool sno_table_get(
 	unsigned int result_slot
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(table_slot);
+	assert_valid_slot_and_type(table_slot, VT_TABLE);
 	assert_valid_slot(key_slot);
 	assert_valid_slot(result_slot);
-	sno_assert(state->stack_base[table_slot].type == VT_TABLE);
 	Table* table = state->stack_base[table_slot].u.table;
 	if (table_get_key(
 		state,
@@ -468,10 +255,9 @@ sno_API sno_Bool sno_table_set(
 	unsigned int value_slot
 ) {
 	sno_assert_ptr(state);
-	assert_valid_slot(table_slot);
+	assert_valid_slot_and_type(table_slot, VT_TABLE);
 	assert_valid_slot(key_slot);
 	assert_valid_slot(value_slot);
-	sno_assert(state->stack_base[table_slot].type == VT_TABLE);
 	Table* table = state->stack_base[table_slot].u.table;
 	return table_set_or_add_key(
 		state,
@@ -481,20 +267,7 @@ sno_API sno_Bool sno_table_set(
 	);
 }
 
-sno_API void sno_check_argc(sno_State* state, uint8_t argc, uint8_t expected) {
-	sno_assert_ptr(state);
-	if (argc != expected) {
-		sno_throw_runtime_error(
-			state,
-			"Call expected %i argument%s but recieved %i",
-			(int)expected,
-			expected == 1 ? "" : "s",
-			(int)argc
-		);
-	}
-}
-
-sno_API void sno_check_argc_range(
+sno_API void sno_check_argc(
 	sno_State* state,
 	uint8_t argc,
 	uint8_t min_expected,
@@ -502,13 +275,23 @@ sno_API void sno_check_argc_range(
 ) {
 	sno_assert_ptr(state);
 	if (!(argc >= min_expected && argc <= max_expected)) {
-		sno_throw_runtime_error(
-			state,
-			"Call expected between %i and %i arguments but recieved %i",
-			(int)min_expected,
-			(int)max_expected,
-			(int)argc
-		);
+		if (min_expected == max_expected) {
+			sno_throw_runtime_error(
+				state,
+				"Call expected %i argument%s but recieved %i",
+				(int)min_expected,
+				min_expected == 1 ? "" : "s",
+				(int)argc
+			);
+		} else {
+			sno_throw_runtime_error(
+				state,
+				"Call expected between %i and %i arguments but recieved %i",
+				(int)min_expected,
+				(int)max_expected,
+				(int)argc
+			);
+		}
 	}
 }
 
@@ -939,74 +722,6 @@ uint8_t state_call(sno_State* state, uint8_t argc, uint8_t retc, uint8_t* pc) {
 
 
 
-
-static sno_Bool add_str_key_str_value(
-	sno_State* state,
-	Table* table,
-	const char* const key,
-	const char* const value
-) {
-	Value vk;
-	Value vv;
-	vk.type = VT_STRING;
-	vk.u.string = create_istring(state, key, strlen(key));
-	vv.type = VT_STRING;
-	vv.u.string = create_istring(state, value, strlen(value));
-	return table_set_or_add_key(state, table, vk, vv);
-}
-
-static sno_Bool remove_str_key(
-	sno_State* state,
-	Table* table,
-	const char* const key
-) {
-	Value vk;
-	vk.type = VT_STRING;
-	vk.u.string = create_istring(state, key, strlen(key));
-	return table_remove_key(state, table, vk);
-}
-
-static void test_tables(sno_State* state) {
-	Table* table = create_table(state);
-	Value table_value;
-	table_value.type = VT_TABLE;
-	table_value.u.table = table;
-	add_str_key_str_value(state, table, "name1", "Alice");
-	add_str_key_str_value(state, table, "name2", "Bob");
-	add_str_key_str_value(state, table, "name3", "Corn");
-	add_str_key_str_value(state, table, "name4", "Dale");
-	add_str_key_str_value(state, table, "name5", "Eagle");
-	add_str_key_str_value(state, table, "name6", "Falcone");
-	add_str_key_str_value(state, table, "name7", "Group");
-	add_str_key_str_value(state, table, "name8", "Ham");
-	add_str_key_str_value(state, table, "name9", "Insides");
-	//print_value(table_value); putchar('\n');
-	remove_str_key(state, table, "name1");
-	//print_value(table_value); putchar('\n');
-
-	size_t final_count_expected = table->count;
-	for (size_t j = 0; j < 100; j++) {
-		for (size_t i = 0; i < 1000; i++) {
-			char key[128];
-			snprintf(key, 128, "%i", (int)i);
-			add_str_key_str_value(state, table, key, key);
-		}
-		Value nk = { .type = VT_NUMBER };
-		nk.u.number = (sno_Number)j;
-		final_count_expected++;
-		table_set_or_add_key(state, table, nk, nk);
-		for (size_t i = 0; i < 1000; i++) {
-			char key[128];
-			snprintf(key, 128, "%i", (int)i);
-			remove_str_key(state, table, key);
-		}
-		//print_value(table_value); putchar('\n');
-	}
-	sno_assert(table->count == final_count_expected);
-}
-
-
-
 static Value create_foreign_function(
 	sno_State* state,
 	const sno_Library* lib_func,
@@ -1114,41 +829,6 @@ static void test_string_set(sno_State* state) {
 		}
 		create_istring(state, str, length);
 	}
-}
-
-sno_API void sno_run_test_thing(sno_State* state) {
-	sno_assert_ptr(state);
-
-	(void)create_istring(state, sno_string_comma_length("What"));
-	(void)create_istring(state, sno_string_comma_length("Is"));
-	(void)create_istring(state, sno_string_comma_length("Even"));
-	(void)create_istring(state, sno_string_comma_length("Going"));
-	(void)create_istring(state, sno_string_comma_length("On?"));
-	(void)create_istring(state, sno_string_comma_length("xyz"));
-
-	IString* path = create_istring(state, sno_string_comma_length("test.sno"));
-	IString* source_code = load_istring_from_file(
-		state,
-		istring_chars(path),
-		path->length
-	);
-	if (!source_code) {
-		return;
-	}
-
-	Bytecode* bytecode = compile_source_code(
-		state, path, source_code, sno_FALSE
-	);
-	if (!bytecode) {
-		sno_print_error_message(state);
-		sno_clear_error(state);
-	}
-
-	(void)print_source_code_tokens(state, path, source_code);
-
-	test_string_set(state);
-	//test_tables(state);
-	print_string_interning_set(state);
 }
 
 

@@ -177,6 +177,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="sno_api.c" />
     <ClCompile Include="sno_compiler.c" />
     <ClCompile Include="sno_lib_array.c" />
     <ClCompile Include="sno_lib_core.c" />
@@ -220,6 +221,7 @@
     <None Include="lettering.sno" />
     <None Include="mathtest.sno" />
     <None Include="person.sno" />
+    <None Include="poker.sno" />
     <None Include="prime.sno" />
     <None Include="random.sno" />
     <None Include="stringtest.sno" />

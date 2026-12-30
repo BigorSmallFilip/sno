@@ -3,7 +3,7 @@
 
 static uint8_t lib_io_load_string(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 1, VT_STRING);
 	IString* path = state->stack_base[1].u.string;
 	IString* file_string = load_istring_from_file(

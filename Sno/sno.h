@@ -238,7 +238,11 @@ sno_API void sno_free_state(sno_State* state);
 
 sno_API void sno_reserve_slots(sno_State* state, unsigned int slots);
 
-sno_API void sno_copy(sno_State* state, uint32_t idx_from, uint32_t idx_to);
+sno_API void sno_copy(
+	sno_State* state,
+	unsigned int slot_from,
+	unsigned int slot_to
+);
 
 sno_API void sno_set_none(sno_State* state, unsigned int slot);
 sno_API void sno_set_bool(sno_State* state, unsigned int slot, sno_Bool b);
@@ -261,15 +265,17 @@ sno_API void sno_get_mat2(sno_State* state, unsigned int slot, sno_Number* out);
 sno_API void sno_get_mat3(sno_State* state, unsigned int slot, sno_Number* out);
 sno_API void sno_get_mat4(sno_State* state, unsigned int slot, sno_Number* out);
 
-sno_API void sno_create_string(
+sno_API void sno_set_string(
 	sno_State* state,
 	unsigned int slot,
 	const char* const string,
 	size_t length
 );
-sno_API sno_Bool sno_load_string_from_file(
+sno_API size_t sno_get_string_n(
 	sno_State* state,
-	unsigned int slot
+	unsigned int slot,
+	char* buffer,
+	size_t buffer_size
 );
 sno_API sno_Bool sno_check_string(
 	sno_State* state,
@@ -311,8 +317,7 @@ sno_API sno_Bool sno_table_set(
 	unsigned int value_slot
 );
 
-sno_API void sno_check_argc(sno_State* state, uint8_t argc, uint8_t expected);
-sno_API void sno_check_argc_range(
+sno_API void sno_check_argc(
 	sno_State* state,
 	uint8_t argc,
 	uint8_t min_expected,
@@ -382,9 +387,5 @@ sno_API void sno_load_library_into_table(
 	sno_State* state,
 	const sno_Library* library
 );
-
-
-
-sno_API void sno_run_test_thing(sno_State* state);
 
 #endif

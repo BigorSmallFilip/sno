@@ -74,7 +74,7 @@ const OpCodeInfo opcode_info[NUM_OPCODES] = {
 	{ 1, 2, -1, "CALL" },
 	{ 0, 2,  0, "RETURN" },
 	{ 0, 1, -1, "REPL_HALT" },
-	{ 1, 1, -1, "REPL_CALL" },
+	{ 1, 2, -1, "REPL_CALL" },
 };
 
 
@@ -255,14 +255,14 @@ SourceCodePos pc_to_pos(
 	sno_assert_ptr(bytecode);
 	sno_assert_ptr(pc);
 	const uint8_t* search_pc = bytecode->instructions;
-	if (search_pc == pc) {
-		sno_assert(*pc < NUM_OPCODES);
-		sno_assert(opcode_info[*pc].has_pos);
-		sno_assert(bytecode->num_instruction_positions > 0);
-		return bytecode->instruction_positions[0];
-	}
+	sno_assert_msg(
+		search_pc != pc,
+		"Since this searches for the source code pos of the instruction "
+		"BEFORE pc, it should never be correct instantly, since that implies "
+		"there is an instruction before the first instruction."
+	);
 	SourceCodePos* pos = &bytecode->instruction_positions[0];
-	while (search_pc < bytecode->instructions + bytecode->instructions_size) {
+	while (1) {
 		sno_assert(search_pc <= pc);
 		OpCode op = *search_pc;
 		sno_assert(op < NUM_OPCODES);
@@ -279,7 +279,8 @@ SourceCodePos pc_to_pos(
 			);
 		}
 	}
-	return NO_POS;
+	sno_unreachable;
+	//return NO_POS;
 }
 
 static sno_no_return void vm_throw(

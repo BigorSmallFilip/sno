@@ -3,7 +3,7 @@
 
 static uint8_t lib_table_insert(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 2);
+	sno_check_argc(state, argc, 2, 2);
 	check_arg_type(state, 0, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
 	Value key = state->stack_base[1];
@@ -16,7 +16,7 @@ static uint8_t lib_table_insert(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_table_has(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 0, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
 	Value key = state->stack_base[1];
@@ -26,7 +26,7 @@ static uint8_t lib_table_has(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_table_keys(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
 	Array* arr = create_array(state);
@@ -47,7 +47,7 @@ static uint8_t lib_table_keys(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_table_values(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 0);
+	sno_check_argc(state, argc, 0, 0);
 	check_arg_type(state, 0, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;
 	Array* arr = create_array(state);
@@ -68,7 +68,7 @@ static uint8_t lib_table_values(sno_State* state, uint8_t argc) {
 
 static uint8_t lib_table_set_prototype(sno_State* state, uint8_t argc) {
 	sno_assert_ptr(state);
-	sno_check_argc(state, argc, 1);
+	sno_check_argc(state, argc, 1, 1);
 	check_arg_type(state, 0, VT_TABLE);
 	check_arg_type(state, 1, VT_TABLE);
 	Table* table = state->stack_base[0].u.table;

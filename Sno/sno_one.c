@@ -1,3 +1,4 @@
+#include "sno_api.c"
 #include "sno_compiler.c"
 #include "sno_lib_array.c"
 #include "sno_lib_core.c"

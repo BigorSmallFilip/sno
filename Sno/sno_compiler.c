@@ -1,6 +1,6 @@
 #include "sno_compiler.h"
 
-//#define DEBUG_PRINT_PARSER
+#define DEBUG_PRINT_PARSER
 
 DEFINE_GENERIC_DYN_ARRAY(SourceCodePos, SourceCodePos, pos);
 DEFINE_GENERIC_DYN_ARRAY(PC, PC, pc);

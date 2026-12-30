@@ -70,6 +70,12 @@ extern const sno_Library lib_table[];
 
 #define assert_valid_slot(slot) \
 	sno_assert(slot < state->stack_top - state->stack_base)
+#define assert_valid_slot_and_type(slot, value_type)              \
+	assert_valid_slot(slot);							\
+	sno_assert_msg(										\
+		state->stack_base[(slot)].type == (value_type),	\
+		"Expected value to be a " #value_type           \
+	)
 
 void ensure_stack_capacity(sno_State* state, uint32_t free_slots);
 
