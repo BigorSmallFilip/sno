@@ -31,5 +31,5 @@ var duration = perftimer() - time_start
     print(p)
 }*/
 
-print("The biggest prime less than \(prime_limit) is \(primes[primes.count - 1])")
+print("The biggest prime less than \(prime_limit) is \(primes[primes.length - 1])")
 print("That took \(duration * 1000)ms to calculate")

@@ -522,7 +522,7 @@ static Value get_field(
 	if (container->type >= VT_VEC2 && container->type <= VT_QUAT) {
 		return vec_swizzle(state, pc, container, name);
 	} else if (container->type == VT_STRING) {
-		if (name == state->count_builtin_string) {
+		if (name == state->builtin_string_length) {
 			IString* string = container->u.string;
 			Value v;
 			set_number(v, (sno_Number)string->length);
@@ -537,7 +537,7 @@ static Value get_field(
 			);
 		}
 	} else if (container->type == VT_ARRAY) {
-		if (name == state->count_builtin_string) {
+		if (name == state->builtin_string_length) {
 			Array* arr = container->u.arr;
 			Value v;
 			set_number(v, (sno_Number)arr->values.count);
@@ -555,7 +555,7 @@ static Value get_field(
 		Table* table = container->u.table;
 		Table* prototype = table->prototype;
 		if (!prototype) {
-			if (name == state->count_builtin_string) {
+			if (name == state->builtin_string_length) {
 				Value v;
 				set_number(v, (sno_Number)table->count);
 				return v;
@@ -621,7 +621,7 @@ static void set_field(
 		Table* table = container->u.table;
 		Table* prototype = table->prototype;
 		if (!prototype) {
-			if (name == state->count_builtin_string) {
+			if (name == state->builtin_string_length) {
 				vm_throw(state, pc, "Cannot set the count of a table");
 			}
 			prototype = state->table_prototype;

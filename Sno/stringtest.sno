@@ -17,10 +17,10 @@ assert("   trim me please   ".trim() == "trim me please")
 
 
 function array_eq(arr1, arr2) {
-	if arr1.count != arr2.count {
+	if arr1.length != arr2.length {
 		return false
 	}
-	for	i = 0, arr1.count {
+	for	i = 0, arr1.length {
 		if arr1[i] != arr2[i] {
 			return false
 		}

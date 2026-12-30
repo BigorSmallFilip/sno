@@ -22,7 +22,7 @@ function parse_coord(str) {
 }
 
 function parse_move(move, whites_turn) {
-    if move.count != 4 {
+    if move.length != 4 {
         return none
     }
     var from_x = file_to_number[move[0]]
@@ -93,7 +93,7 @@ const ChessBoardPrototype = {
     }
 
     function parse_move(self, move_string) {
-        if move_string.count == 0 {
+        if move_string.length == 0 {
             return none, "No input"
         }
         if move_string[0].is_lower() {
@@ -103,8 +103,8 @@ const ChessBoardPrototype = {
                 return none, "Invalid file '\(move_string[0])'"
             }
             var y = -1
-            print("\(move_string.count) == 2 ? ", move_string.count == 2)
-            if move_string.count == 2 {
+            print("\(move_string.length) == 2 ? ", move_string.length == 2)
+            if move_string.length == 2 {
                 y = rank_to_number[move_string[1]]
                 if y == none {
                     return none, "Invalid rank '\(move_string[1])'"
@@ -143,7 +143,7 @@ const ChessBoardPrototype = {
 
     function perform_move(self, move) {
         if typename(move) != "array" or
-            move.count != 4 {
+            move.length != 4 {
             return
         }
         var from = move[0] + move[1] * 8

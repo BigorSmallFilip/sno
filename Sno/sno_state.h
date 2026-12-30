@@ -56,7 +56,7 @@ typedef struct sno_State {
 	ExceptionJump* exception_jump;
 	const IString* exception_message;
 
-	const IString* count_builtin_string;
+	const IString* builtin_string_length;
 
 	uint64_t random_seed;
 } sno_State;

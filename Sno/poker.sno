@@ -22,8 +22,8 @@ function get_pairs(cards) {
         card_numbers.push(get_number(card))
     }
     var pairs = []
-    for i = 0, card_numbers.count {
-        for j = i + 1, card_numbers.count {
+    for i = 0, card_numbers.length {
+        for j = i + 1, card_numbers.length {
             if card_numbers[i] == card_numbers[j] {
                 pairs.push(card_numbers[i])
             }

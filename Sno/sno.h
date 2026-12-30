@@ -271,13 +271,14 @@ sno_API void sno_set_string(
 	const char* const string,
 	size_t length
 );
-sno_API size_t sno_get_string_n(
+sno_API size_t sno_get_string_length(sno_State* state, unsigned int slot);
+sno_API size_t sno_get_string(
 	sno_State* state,
 	unsigned int slot,
 	char* buffer,
 	size_t buffer_size
 );
-sno_API sno_Bool sno_check_string(
+sno_API sno_Bool sno_string_eq(
 	sno_State* state,
 	unsigned int slot,
 	const char* const string,

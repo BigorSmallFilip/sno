@@ -34,7 +34,7 @@ sno_API sno_State* sno_create_state(void) {
 	state->string_prototype = load_library_into_table(state, lib_string);
 	state->array_prototype = load_library_into_table(state, lib_array);
 	state->table_prototype = load_library_into_table(state, lib_table);
-	state->count_builtin_string = create_istring(
+	state->builtin_string_length = create_istring(
 		state, sno_string_comma_length("count")
 	);
 	load_builtin_consts(state);
@@ -134,7 +134,13 @@ sno_API void sno_set_string(
 	);
 }
 
-sno_API size_t sno_get_string_n(
+sno_API size_t sno_get_string_length(sno_State* state, unsigned int slot) {
+	sno_assert_ptr(state);
+	assert_valid_slot_and_type(slot, VT_STRING);
+	return state->stack_base[slot].u.string->length;
+}
+
+sno_API size_t sno_get_string(
 	sno_State* state,
 	unsigned int slot,
 	char* buffer,
@@ -151,7 +157,7 @@ sno_API size_t sno_get_string_n(
 	return string->length;
 }
 
-sno_API sno_Bool sno_check_string(
+sno_API sno_Bool sno_string_eq(
 	sno_State* state,
 	unsigned int slot,
 	const char* const string,
