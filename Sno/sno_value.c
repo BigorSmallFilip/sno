@@ -587,7 +587,9 @@ sno_Bool table_find_entry(Table* table, Value key, TableEntry** out_entry) {
 	return sno_FALSE;
 }
 
-static sno_Bool table_insert_entry(Table* table, Value key, Value value) {
+static sno_Bool table_insert_entry(
+	Table* table, Value key, Value value, sno_Bool is_const
+) {
 	sno_assert_ptr(table);
 	sno_assert(sno_is_power_of_2(table->capacity_mask + 1));
 	sno_assert(table->capacity_mask + 1 >= TABLE_MIN_CAPACITY);
@@ -600,12 +602,14 @@ static sno_Bool table_insert_entry(Table* table, Value key, Value value) {
 		// Key already exists, overwrite value
 		entry->value_type = value.type;
 		entry->value_union = value.u;
+		entry->is_const = is_const;
 		return sno_TRUE;
 	} else {
 		entry->key_type = key.type;
 		entry->key_union = key.u;
 		entry->value_type = value.type;
 		entry->value_union = value.u;
+		entry->is_const = is_const;
 		return sno_FALSE;
 	}
 }
@@ -652,7 +656,7 @@ static void resize_table(
 			entry_key.u = entry->key_union;
 			entry_value.type = entry->value_type;
 			entry_value.u = entry->value_union;
-			table_insert_entry(table, entry_key, entry_value);
+			table_insert_entry(table, entry_key, entry_value, entry->is_const);
 		}
 	}
 	sno_assert(old_count == count_found);
@@ -710,7 +714,7 @@ sno_Bool table_set_or_add_key(
 	sno_assert_ptr(state);
 	sno_assert_ptr(table);
 	table_consider_increasing_capacity(state, table);
-	if (!table_insert_entry(table, key, value)) {
+	if (!table_insert_entry(table, key, value, sno_FALSE)) {
 		table->count++;
 		return sno_FALSE;
 	}

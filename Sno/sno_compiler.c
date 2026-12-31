@@ -1523,7 +1523,7 @@ static void function_statement(Tokenizer* ts) {
 	emit_2(
 		ts,
 		name_token.pos,
-		OP_SET_NEW_GLOBAL,
+		OP_SET_NEW_CONST_GLOBAL,
 		add_string_constant(ts->cs, name_token.info.string)
 	);
 }
