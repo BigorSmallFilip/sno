@@ -503,7 +503,7 @@ static sno_Bool skip_whitespace_and_comments(
 
 
 
-static TokenType lex_token(Tokenizer* ts, Token* token) {
+static sno_TokenType lex_token(Tokenizer* ts, Token* token) {
 	sno_assert_ptr(ts);
 	sno_assert_ptr(token);
 

@@ -1,4 +1,35 @@
 
+function ip1(n) {
+    if n <= 1 { return false }
+    if n == 2 { return true }
+    for i = 2, n + 1 {
+        if n % i == 0 {
+            return false
+        }
+    }
+    return true
+}
+
+function ip2(n) {
+    if n <= 1 { return false }
+    if n == 2 { return true }
+    var is_primes = [false, false]
+    var limit = n + 1
+    for i = 2, limit {
+        is_primes.push(true)
+    }
+    for m = 2, limit {
+        if is_primes[m] {
+            for i = m * 2, limit, m {
+                is_primes[i] = false
+            }
+        }
+    }
+    //print("n is \(n) and ", is_primes)
+    //return false
+    return is_primes[n]
+}
+
 function eratosthenes(limit) {
     var is_primes = [false, false]
     for i = 2, limit {
@@ -22,6 +53,7 @@ function eratosthenes(limit) {
 
 
 
+/*
 const prime_limit = 1000
 var time_start = perftimer()
 var primes = eratosthenes(prime_limit)
@@ -33,3 +65,26 @@ var duration = perftimer() - time_start
 
 print("The biggest prime less than \(prime_limit) is \(primes[primes.length - 1])")
 print("That took \(duration * 1000)ms to calculate")
+*/
+
+
+for i = 0, 100 {
+    if ip2(i) {
+        print(i)
+    }
+}
+
+
+
+// Check time
+function ct(n) {
+    var time1 = perftimer()
+    var is_prime1 = ip1(n)
+    time1 = perftimer() - time1
+
+    var time2 = perftimer()
+    var is_prime2 = ip2(n)
+    time2 = perftimer() - time2
+
+    print("ip1 \(is_prime1) \(time1 * 1000)ms. ip2 \(is_prime2) \(time2 * 1000)ms")
+}

@@ -32,7 +32,7 @@ static void unexpected_token(
 
 static void expect_token(
 	Tokenizer* ts,
-	TokenType type,
+	sno_TokenType type,
 	const char* const msg
 ) {
 	if (ts->token.type != type) {
@@ -45,7 +45,7 @@ static void expect_token(
 
 static void expect_token_and_skip(
 	Tokenizer* ts,
-	TokenType type,
+	sno_TokenType type,
 	const char* const msg
 ) {
 	if (ts->token.type != type) {
@@ -194,7 +194,7 @@ static void expression(Tokenizer* ts);
 static void expression_with_default_constness(Tokenizer* ts, sno_Bool is_const);
 static int closed_expression_list(
 	Tokenizer* ts,
-	TokenType closing_token,
+	sno_TokenType closing_token,
 	int max_exprs
 );
 static sno_Bool block(Tokenizer* ts, sno_Bool is_loop, sno_Bool is_global);
@@ -732,7 +732,7 @@ static void function(Tokenizer* ts, IString* name) {
 
 static void linalg_constructor(Tokenizer* ts) {
 	SourceCodePos pos = ts->token.pos;
-	TokenType type = ts->token.type - TK_VEC2;
+	sno_TokenType type = ts->token.type - TK_VEC2;
 	read_next_token(ts);
 	expect_token_and_skip(ts, TK_LPAREN, "Expected an opening parenthesis '('");
 	int num_values = closed_expression_list(ts, TK_RPAREN, 16);
@@ -1015,7 +1015,7 @@ static void operand(Tokenizer* ts, sno_Bool is_const) {
 
 
 
-static UnOp get_unop(TokenType tokentype) {
+static UnOp get_unop(sno_TokenType tokentype) {
 	switch (tokentype) {
 	case TK_SUB: return UNOP_NEG;
 	case TK_BITFLIP: return UNOP_BITFLIP;
@@ -1024,7 +1024,7 @@ static UnOp get_unop(TokenType tokentype) {
 	}
 }
 
-static BinOp get_binop(TokenType tokentype) {
+static BinOp get_binop(sno_TokenType tokentype) {
 	switch (tokentype) {
 	case TK_ADD: return BINOP_ADD;
 	case TK_SUB: return BINOP_SUB;
@@ -1151,7 +1151,7 @@ static int open_expression_list(Tokenizer* ts, sno_Bool is_const) {
 
 static int closed_expression_list(
 	Tokenizer* ts,
-	TokenType closing_token, 
+	sno_TokenType closing_token, 
 	int max_exprs
 ) {
 	sno_assert_ptr(ts);

@@ -7,7 +7,9 @@
 #include "sno_vm.h"
 #include <stdarg.h>
 
-typedef enum TokenType {
+// This needs a prefix because Windows.h defines "TokenType"
+// FU michael's oft' wears
+typedef enum sno_TokenType {
 	TK_TERMINATOR,
 
 	TK_IF,
@@ -91,8 +93,8 @@ typedef enum TokenType {
 
 	NUM_TOKEN_TYPES,
 	TK_EOF = -1,
-} TokenType;
-//typedef int8_t TokenType;
+} sno_TokenType;
+//typedef int8_t sno_TokenType;
 
 extern const char* const token_strings[NUM_TOKEN_TYPES];
 
@@ -100,7 +102,7 @@ extern const char* const token_strings[NUM_TOKEN_TYPES];
 	((tokentype) >= TK_ASSIGN && (tokentype) <= TK_ASSIGNSHR)
 
 typedef struct Token {
-	TokenType type;
+	sno_TokenType type;
 	uint32_t pos; // Offset in the source code string
 	union {
 		sno_Number number;

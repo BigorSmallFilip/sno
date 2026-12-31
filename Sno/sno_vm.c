@@ -629,7 +629,7 @@ static void set_field(
 		Table* prototype = table->prototype;
 		if (!prototype) {
 			if (name == state->builtin_string_length) {
-				vm_throw(state, pc, "Cannot set the count of a table");
+				vm_throw(state, pc, "Cannot set the length of a table");
 			}
 			prototype = state->table_prototype;
 		}

@@ -35,7 +35,7 @@ sno_API sno_State* sno_create_state(void) {
 	state->array_prototype = load_library_into_table(state, lib_array);
 	state->table_prototype = load_library_into_table(state, lib_table);
 	state->builtin_string_length = create_istring(
-		state, sno_string_comma_length("count")
+		state, sno_string_comma_length("length")
 	);
 	load_builtin_consts(state);
 	state->random_seed = 0;

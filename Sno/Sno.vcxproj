@@ -96,11 +96,11 @@
       <UseStandardPreprocessor>true</UseStandardPreprocessor>
       <StringPooling>true</StringPooling>
       <ExceptionHandling>false</ExceptionHandling>
-      <DisableLanguageExtensions>true</DisableLanguageExtensions>
+      <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <EnforceTypeConversionRules>true</EnforceTypeConversionRules>
       <CompileAs>CompileAsC</CompileAs>
       <UseFullPaths>false</UseFullPaths>
-      <DisableSpecificWarnings>6297;4224;4100;4710;4711;4820;4324;5045;4019;4777;</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4061;6297;4224;4100;4710;4711;4820;4324;5045;4019;4777;</DisableSpecificWarnings>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -119,11 +119,11 @@
       <UseStandardPreprocessor>true</UseStandardPreprocessor>
       <StringPooling>true</StringPooling>
       <ExceptionHandling>false</ExceptionHandling>
-      <DisableLanguageExtensions>true</DisableLanguageExtensions>
+      <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <EnforceTypeConversionRules>true</EnforceTypeConversionRules>
       <CompileAs>CompileAsC</CompileAs>
       <UseFullPaths>false</UseFullPaths>
-      <DisableSpecificWarnings>6297;4224;4100;4710;4711;4820;4324;5045;4019;4777;</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4061;6297;4224;4100;4710;4711;4820;4324;5045;4019;4777;</DisableSpecificWarnings>
       <Optimization>MinSpace</Optimization>
     </ClCompile>
     <Link>
@@ -141,11 +141,11 @@
       <UseStandardPreprocessor>true</UseStandardPreprocessor>
       <StringPooling>true</StringPooling>
       <ExceptionHandling>false</ExceptionHandling>
-      <DisableLanguageExtensions>true</DisableLanguageExtensions>
+      <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <EnforceTypeConversionRules>true</EnforceTypeConversionRules>
       <CompileAs>CompileAsC</CompileAs>
       <UseFullPaths>false</UseFullPaths>
-      <DisableSpecificWarnings>6297;4224;4100;4710;4711;4820;4324;5045;4019;</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4061;6297;4224;4100;4710;4711;4820;4324;5045;4019;</DisableSpecificWarnings>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -164,11 +164,11 @@
       <UseStandardPreprocessor>true</UseStandardPreprocessor>
       <StringPooling>true</StringPooling>
       <ExceptionHandling>false</ExceptionHandling>
-      <DisableLanguageExtensions>true</DisableLanguageExtensions>
+      <DisableLanguageExtensions>false</DisableLanguageExtensions>
       <EnforceTypeConversionRules>true</EnforceTypeConversionRules>
       <CompileAs>CompileAsC</CompileAs>
       <UseFullPaths>false</UseFullPaths>
-      <DisableSpecificWarnings>6297;4224;4100;4710;4711;4820;4324;5045;4019;</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4061;6297;4224;4100;4710;4711;4820;4324;5045;4019;</DisableSpecificWarnings>
       <Optimization>MinSpace</Optimization>
     </ClCompile>
     <Link>
